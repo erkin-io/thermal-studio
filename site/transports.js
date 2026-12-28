@@ -313,13 +313,7 @@
             .finally(() => { reopening = false; again = null; });
           again.catch(() => {});
         }
-        if (!signal) return again;
-        return new Promise((resolve, reject) => {
-          const stop = () => reject(new TP.core.PrinterError("cancelled"));
-          if (signal.aborted) stop();
-          signal.addEventListener("abort", stop, { once: true });
-          again.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
-        });
+        return TP.core.orStopped(again, signal);
       },
       async close() {
         if (closed) return;

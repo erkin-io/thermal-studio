@@ -78,6 +78,7 @@ Refresh the catalogue and fixtures only when TiMini-Print changes. The current d
 ## Things that look wrong but aren't
 
 - **YHK sends paced bands, unlike TiMini-Print.** The printer drops bytes when its buffer fills and then needs a power cycle. Never send it a whole picture at once, and keep its bytes exactly as they are. `instaprint_core` in `escpos.js` exists to match the reference; YHK printers must use `yhk.js`.
+- **An MX10 isn't done when it answers.** It still holds rows then, and a new connection makes it forget them. So `V5gSession` waits until the paper must have stopped (`pace` in `catalog.js`) before it reconnects.
 - **`zlib.js` instead of `CompressionStream`:** the browser's version looks back 32 KB, which these printers can't. Its output can't match Python's byte for byte, so fixtures hold uncompressed rows.
 - **Asking the printer what it is comes last.** A printer that doesn't know a question may print it as text, so `chooseModel()` never asks when the user picked a model or the name settles it.
 - **A NIIMBOT printer can overrule the model you picked.** The B1 and B1 Pro share a name but not their dots per mm, and these printers can safely be asked. `Session.start()` then returns `{ model }` and `attachPrinter()` starts again with that one.

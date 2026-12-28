@@ -5,7 +5,7 @@
   "use strict";
   const TP = globalThis.WebThermalPrint;
   const { raster } = TP;
-  const { Session, PrinterError, hex, le16, join, sleep, send, startsWith } = TP.core;
+  const { Session, PrinterError, hex, le16, join, sleep, orStopped, send, startsWith } = TP.core;
 
   // ---- Packets: prefix, command, flag, length, data, checksum, FF
 
@@ -209,9 +209,12 @@
     #beenHot = false;
     #finishedAt = 0;
     #lastDensity = 0;
-    #renewing = false; // a new connection for the next run is being made
+    #renewing = null; // a new connection for the next run is on its way
     #owed = 0; // status questions sent and not answered yet. It answers each one, in order, once it gets there
-    #rows = 0;
+    #busy = false; // it said it's still printing
+    #rows = 0; // sent in this run, feeding included
+    #began = 0;
+    #still = 0; // until when it may still be printing. Dropping the connection makes it forget the rows it holds
 
     receive(bytes) {
       for (const { command, data } of this.#reader.push(bytes)) {
@@ -219,6 +222,7 @@
           this.#owed = Math.max(0, this.#owed - 1);
           // An MX10 sends a set of flags: 0x80 only means busy, and 2 is the cover.
           const flags = this.setup.tune && data[0] & 15;
+          this.#busy = Boolean(data[0] & 0x80);
           const fault = this.setup.tune ? (flags & 1 ? "paper" : flags & 2 ? "cover" : flags & 4 ? "hot" : flags & 8 ? "battery" : null) : faultOf(data[0]);
           if (fault) this.link.report(fault);
           else if ((data[0] === 0 || this.setup.tune) && !this.link.guarded) this.link.report(null);
@@ -249,13 +253,15 @@
           this.link.patience = 30_000;
           // A second job over the same connection can crash the MX10, so each run gets a new connection.
           // finish() has usually started on that already.
-          if (this.transport.reopen && (this.transport.used || this.#renewing)) {
+          if (this.#renewing) await orStopped(this.#renewing, signal);
+          else if (this.transport.reopen && this.transport.used) {
+            await orStopped(sleep(this.#still - Date.now()), signal);
             await this.transport.reopen(signal);
-            this.link.pause(false);
           }
+          this.link.pause(false);
           this.transport.used = true;
           await this.start();
-          this.#owed = this.#rows = 0;
+          this.#owed = this.#rows = this.#still = 0;
         }
         // Pages of one run ask for the temperature as they go, so a long run stops in time too.
         if (this.#temperature >= 65) this.link.report("hot");
@@ -290,9 +296,11 @@
       if (!this.setup.tune) return super.run(steps, signal);
       let write = [], size = 0;
       const flush = async () => { if (size) await this.link.send(join(...write)); write = []; size = 0; };
+      if (!this.#rows) this.#began = Date.now();
       for (const { data, row } of steps) {
         if (row && signal?.aborted) continue;
         if (row) this.#rows++;
+        else if (data[2] === 0xa1) this.#rows += data[6];
         else if (data[2] === 0xa3) this.#owed++;
         if (size + data.length > TUNED_WRITE) await flush();
         write.push(data);
@@ -300,17 +308,31 @@
       }
       await flush();
     }
-    // The last status question is only answered once the paper has stopped.
+    // It can answer the last status question while it still holds some 290 rows, so an answer that says it's
+    // busy isn't the end. Nor is any answer proof, so the connection stays until the paper must have stopped.
     async finish(steps, { more = false } = {}) {
       this.#finishedAt = Date.now();
       if (!this.setup.tune || more) return undefined;
+      this.#still = this.#began + this.#rows * this.setup.tune.pace;
       const done = this.#owed === 0 || Boolean(await this.link.wait(() => this.#owed === 0, 4000 + this.#rows * 25));
+      while (done && this.#busy && Date.now() < this.#still) {
+        await sleep(Math.min(500, this.#still - Date.now()));
+        await this.link.ask(hex("5178A30001000000FF"), (b) => startsWith(b, [0x51, 0x78, 0xa3]), 1000);
+      }
       // Connecting again takes about five seconds, so do it now instead of before the next print.
-      if (done && this.transport.reopen) {
-        this.#renewing = true;
-        this.transport.reopen().then(() => { this.transport.used = false; }, () => {}).finally(() => { this.#renewing = false; });
+      if (done && !this.#busy && this.transport.reopen) {
+        this.#renewing = this.#renew().finally(() => { this.#renewing = null; });
+        this.#renewing.catch(() => {}); // the next run reports it
       }
       return done;
+    }
+    get renewing() { return this.#renewing; }
+    async #renew() {
+      const left = this.#still - Date.now();
+      if (left > 0) await sleep(left);
+      if (this.link.closed) return;
+      await this.transport.reopen();
+      this.transport.used = false;
     }
   }
   const TUNED_WRITE = 168;

@@ -618,9 +618,9 @@
     keepAwake();
     let turn = 0; // which print it's on
     try {
-      if (transport.reopening) {
+      if (printer.renewing || transport.reopening) {
         say("Connecting to the printer again. This takes a few seconds…");
-        await transport.reopen(signal);
+        await (printer.renewing ? core.orStopped(printer.renewing, signal) : transport.reopen(signal));
         say("Printing…");
       }
       if (!(await allFit(blocks, series, g, paper, setup, signal))) return;

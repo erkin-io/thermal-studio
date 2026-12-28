@@ -26,9 +26,10 @@ Measured on a real MX10 (Olaf Mini Printer, services `ae30` and `ae3a`). The cat
 | Motor delay `BD` | 10 | 32 | Hardly any difference by itself |
 | Feeding | `A1` | 100 blank rows to the cutter, 16 between copies | Others report that `A1` isn't always obeyed |
 | Bluetooth writes | 180 bytes, cut anywhere | whole packets, at most 168 bytes | The way it was tested |
-| Next job | same connection | new connection, made right after the last job | Others report crashes on a second job |
+| Next job | same connection | new connection, made once the last job is on paper | Others report crashes on a second job |
 
 `A3` answers with flags: 1 paper, 2 cover, 4 hot, 8 battery, `80` busy. `D3` gives the head's temperature: 28 to 35 °C in a 7 cm print.
+It takes rows faster than it prints them and seems to hold about 16 KB of them (290 rows). Dropping the connection seems to make it forget those. Both are worked out from 6.9 cm prints that all ended at the same place, with a new connection made straight after the last answer. So the page asks again while the answer says busy, and never reconnects before 25 ms for each row have passed.
 Connecting again on Windows: a connection made within about 3 seconds is often the old one. It looks fine, then drops after 1.5 to 2.5 seconds, and the next attempt works. All in all it takes 6 to 9 seconds.
 There were 13 test strips on one roll. Thin white lines across came in 4 of them, with either motor delay, so their cause isn't known. The recipe had none with 40 blank rows, and one with 8.
 **Print darkness test strips** on the page prints six strips: the catalogue's values, then density, energy and quality changed one at a time, all three together, and the full recipe.

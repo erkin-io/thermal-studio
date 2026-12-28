@@ -366,6 +366,7 @@
   // blank rows first are for a thin white line that can come about 36 rows after the start.
   // levels: [density, energy, quality] for each darkness. lead: blank rows first. tail: blank rows
   // that bring the end of the print to the cutter. gap: blank rows between the pages of one run. slow: motor delay.
+  // pace: ms for each row that the paper surely keeps up with. The connection isn't dropped any sooner.
   // usual: which of the five to use until the user picks another.
   const TUNED = {
     mx10: {
@@ -374,7 +375,7 @@
         dpi: 203,
         ble: { packet: 168, delay: 20 },
         tune: {
-          lead: 40, gap: 16, tail: 100, slow: 32, usual: 4, // the darkness to start with, picked by eye on paper
+          lead: 40, gap: 16, tail: 100, slow: 32, pace: 25, usual: 4, // the darkness to start with, picked by eye on paper
           levels: [[130, 10000, 3], [160, 14000, 3], [180, 24576, 4], [200, 32768, 5], [200, 40960, 5]],
         },
       },

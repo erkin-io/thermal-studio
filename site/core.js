@@ -58,6 +58,14 @@
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+  // Waits for the promise, but no longer than until the user presses Stop. What it stands for carries on.
+  const orStopped = (promise, signal) => (!signal ? promise : new Promise((resolve, reject) => {
+    const stop = () => reject(new PrinterError("cancelled"));
+    if (signal.aborted) stop();
+    signal.addEventListener("abort", stop, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  }));
+
   // ---- The connection
 
   // transport: { kind, name, send(bytes, { bulk }), gate, onData(bytes, channel), onClose, close() }
@@ -312,6 +320,7 @@
     }
     onClose = null;
     get status() { return this.#session.status; }
+    get renewing() { return this.#session.renewing; } // a promise while a new connection for the next run is on its way
     get canStop() { return this.#session.canStop ?? TP.drivers[this.setup.family].canStop ?? false; }
 
     // Some printers say what they are once connected, which changes the setup or the paper sizes.
@@ -395,7 +404,7 @@
 
   TP.core = {
     PrinterError, Link, Session, Printer, makeJob, layOut, pick,
-    hex, le16, be16, be32, ascii, startsWith, includes, join, sleep, send, ask, wait, isOk,
+    hex, le16, be16, be32, ascii, startsWith, includes, join, sleep, orStopped, send, ask, wait, isOk,
   };
   TP.drivers = {};
 })();
