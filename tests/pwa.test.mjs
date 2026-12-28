@@ -20,7 +20,7 @@ function pngMeta(buf) {
   };
 }
 
-function makeSwHarness({ scope = "https://gnzlt.com/WebThermalPrint/", fetchImpl, source = readSite("sw.js"), store = new Map() } = {}) {
+function makeSwHarness({ scope = "https://gnzlt.com/WebThermalPrint/", fetchImpl, source = readSite("sw.js"), store = new Map(), active = null } = {}) {
   const listeners = new Map();
   // store: cacheName -> Map<url, Response>
   let skippedWaiting = false;
@@ -55,7 +55,7 @@ function makeSwHarness({ scope = "https://gnzlt.com/WebThermalPrint/", fetchImpl
     caches,
     fetch: (...args) => fetchImpl(...args),
     location: new URL(`${scope}sw.js`),
-    registration: { scope },
+    registration: { scope, active },
     addEventListener(type, fn) { listeners.set(type, fn); },
     async skipWaiting() { skippedWaiting = true; },
     clients: { async claim() { claimed = true; } },
@@ -239,7 +239,7 @@ test("stamp.mjs versions every script and style, and fails loudly if it can't", 
   }
   assert.throws(() => stamp({ ...files, ...out }, "abc123"), /Nothing to stamp/);
   assert.throws(() => stamp(files, ""), /version/);
-  assert.match(readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8"), /stamp\.mjs site "\$GITHUB_SHA"/);
+  assert.match(readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8"), /single\.mjs site\/thermal-studio\.html[\s\S]*stamp\.mjs site "\$GITHUB_SHA"/);
 });
 
 test("a published version is stored whole and served without the network", async () => {
@@ -264,9 +264,10 @@ test("a published version is stored whole and served without the network", async
   // Cross-origin and sw.js requests are left alone.
   assert.equal(await sw.dispatchFetch({ method: "GET", mode: "cors", url: "https://example.com/x" }), null);
   assert.equal(await sw.dispatchFetch({ method: "GET", mode: "same-origin", url: `${scope}sw.js` }), null);
+  assert.equal(await sw.dispatchFetch({ method: "GET", mode: "navigate", url: `${scope}thermal-studio.html` }), null, "the offline file is a download");
 });
 
-test("an update never mixes with the version in use, and waits to be asked", async () => {
+test("a newer version is only downloaded when it's wanted, never mixes with the one in use, and waits to be asked", async () => {
   const web = server("one");
   const old = makeSwHarness({ scope, fetchImpl: web.fetchImpl, source: swVersion("one") });
   await old.dispatchLifecycle("install");
@@ -277,12 +278,19 @@ test("an update never mixes with the version in use, and waits to be asked", asy
   assert.equal(await (await old.dispatchFetch(script)).text(), `one:${scope}app.js`, "still the old one the second time");
 
   // A download that fails part-way leaves nothing behind.
-  const next = () => makeSwHarness({ scope, fetchImpl: web.fetchImpl, source: swVersion("two"), store: old.store });
+  const next = () => makeSwHarness({ scope, fetchImpl: web.fetchImpl, source: swVersion("two"), store: old.store, active: {} });
+  const asked = web.asked.length;
+  await assert.rejects(next().dispatchLifecycle("install"), /Nobody asked/);
+  assert.equal(web.asked.length, asked, "not one request");
+  assert.deepEqual([...old.store.keys()], ["thermal-studio-one"]);
+  const want = () => old.caches.open("thermal-studio-wanted"); // the button on the page
+  await want();
   web.missing = "core.js";
   await assert.rejects(next().dispatchLifecycle("install"), /core\.js: 404/);
-  assert.ok(!old.store.has("thermal-studio-two"));
+  assert.deepEqual([...old.store.keys()], ["thermal-studio-one"]);
 
   web.missing = null;
+  await want();
   const fresh = next();
   await fresh.dispatchLifecycle("install");
   assert.equal(fresh.skippedWaiting, false);

@@ -2,6 +2,7 @@
 <h1 align="center">Thermal Studio</h1>
 <p align="center">Design and print labels, notes, QR codes and barcodes on small thermal printers.<br>
 It works offline, and nothing you type leaves the page.</p>
+<p align="center"><b><a href="https://erkin-io.github.io/thermal-studio/">Open Thermal Studio</a></b></p>
 
 This is a fork of [Web Thermal Print](https://github.com/Gnzlt/WebThermalPrint) by Gnzlt. That project does the hard part, talking to 140+ printers from a browser. This one adds a free editor, many more kinds of codes, a darker recipe for the MX10, and stricter privacy.
 
@@ -12,8 +13,8 @@ This is a fork of [Web Thermal Print](https://github.com/Gnzlt/WebThermalPrint) 
 
 ## Start
 
-1. Download this project: **Code**, then **Download ZIP**. Unpack it.
-2. Open `site/index.html` in Chrome or Edge on a computer. There's nothing to install.
+1. Open **[erkin-io.github.io/thermal-studio](https://erkin-io.github.io/thermal-studio/)** in Chrome or Edge.
+2. There's nothing to install. After the first visit it also opens without internet.
 3. Switch the printer on and close the maker's app. You don't need to pair it.
 4. Choose **Connect**, then your printer in the list.
 5. Pick a layout or add your own things, then choose **Print**.
@@ -23,7 +24,7 @@ This is a fork of [Web Thermal Print](https://github.com/Gnzlt/WebThermalPrint) 
 | Chrome and Edge on Windows | Yes. Tested with Edge |
 | Chrome and Edge on macOS and ChromeOS | Should work, not tested |
 | Chrome and Edge on Linux | Bluetooth is experimental there and may have to be switched on. Not tested |
-| Chrome on Android | Should work, but only as a web page (see below), not from a file. Not tested |
+| Chrome on Android | Should work, but as a web page, not from a file. Not tested |
 | iPhone and iPad | No. Safari gives web pages no Bluetooth. Extensions that add it can also read what you type, so don't use them for passwords |
 | Firefox | No Bluetooth |
 
@@ -41,10 +42,12 @@ This is a fork of [Web Thermal Print](https://github.com/Gnzlt/WebThermalPrint) 
 
 | | How | Internet |
 |---|---|---|
-| **From disk** | Open `site/index.html`. Or make one file of everything, to copy to other computers: `node tools/single.mjs thermal-studio.html` ([Node.js](https://nodejs.org) needed) | Never |
-| **Web page** | Put `site/` on any static HTTPS host. On GitHub Pages: fork this project, choose **GitHub Actions** under Settings, Pages, then run **Test and deploy** in the Actions tab | Only to load the page and look for a newer version |
+| **Web page** | Open [the link](https://erkin-io.github.io/thermal-studio/) | Loads the page once and keeps it. It never looks for a newer version, unless you press **Get the newest version** under **Nothing leaves this page** |
+| **One file** | On the page, choose **Nothing leaves this page**, then **download it as one file**. Or right-click [this file](https://erkin-io.github.io/thermal-studio/thermal-studio.html) and save the link. Open that file in Chrome or Edge on a computer | Never |
 
-For passwords, use it from disk. It can't change unless you change it.
+The web page has one limit: when you open it, the browser itself may ask GitHub whether the page's offline script (`sw.js`) has changed. No page can turn that off. GitHub then sees your IP address and the time, but nothing you typed, and the version you have stays.
+
+For passwords, use the one file. It contacts nobody, and it can't change unless you change it.
 
 ## Privacy
 
@@ -67,14 +70,15 @@ What it can't prevent: a policy has no rule for opening another address, so the 
 
 ## Development
 
-Plain HTML, CSS and JavaScript, with nothing to install or build.
+Plain HTML, CSS and JavaScript. To use a copy of the code, open `site/index.html`: there's nothing to build. [Node.js](https://nodejs.org) is only for the tests and for making the one file.
 
 ```bash
 node --test tests/*.test.mjs                                    # no printer or paper needed
+node tools/single.mjs thermal-studio.html                       # makes the one file
 python3 -m http.server 8437 --bind 127.0.0.1 --directory site   # http://localhost:8437/
 ```
 
-[AGENTS.md](AGENTS.md) says what each file does. Before publishing `site/` by hand, run `node tools/stamp.mjs <copy of site> <version>` on a copy.
+[AGENTS.md](AGENTS.md) says what each file does. To publish your own copy on GitHub Pages: fork this project, choose **GitHub Actions** under Settings, Pages, then run **Test and deploy** in the Actions tab. For another HTTPS host, run `node tools/single.mjs <copy of site>/thermal-studio.html` and `node tools/stamp.mjs <copy of site> <version>` on a copy of `site/` first.
 
 ## Credits and licence
 

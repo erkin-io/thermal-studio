@@ -48,6 +48,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Make the offline file
+        run: node tools/single.mjs site/thermal-studio.html
+
       - name: Stamp the version
         run: node tools/stamp.mjs site "$GITHUB_SHA"
 

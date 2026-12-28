@@ -857,11 +857,29 @@
     navigator.serviceWorker.register(swUrl, { scope: "./" }).then(watchForUpdates, () => {});
   }
 
-  // A new version downloads in the background and waits until it's asked to take over.
+  // The page never looks for a newer version, only this button does. A new version waits until it's asked to take over.
   function watchForUpdates(registration) {
     const show = () => { $("update-ready").hidden = !(registration.waiting && navigator.serviceWorker.controller); };
     registration.addEventListener("updatefound", () => {
       registration.installing?.addEventListener("statechange", show);
+    });
+    $("newest").hidden = false;
+    $("newest").addEventListener("click", async () => {
+      $("privacy-dialog").close();
+      say("Looking for a newer version…");
+      const missing = "The newest version couldn’t be downloaded. You still have the one you’re using.";
+      try {
+        await caches.open("thermal-studio-wanted"); // sw.js downloads nothing without this
+        await registration.update();
+        const found = registration.installing;
+        if (found) found.addEventListener("statechange", () => { if (found.state === "installed") say(""); else if (found.state === "redundant") { say(""); fail(missing); } });
+        else if (!registration.waiting) { await caches.delete("thermal-studio-wanted"); say("You have the newest version."); }
+        else say("");
+      } catch {
+        await caches.delete("thermal-studio-wanted").catch(() => {});
+        say("");
+        fail(missing);
+      }
     });
     $("update-now").addEventListener("click", () => {
       navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
@@ -910,8 +928,11 @@
   $("unsupported").hidden = transports.bluetoothSupported || transports.serialSupported || transports.usbSupported;
   for (const control of document.querySelectorAll("input, textarea")) keepLocal(control);
   if (/^https?:$/.test(location.protocol)) {
-    const item = document.createElement("li");
-    item.textContent = `The page itself comes from ${location.hostname}. The browser looks there for a newer version now and then, and that request holds nothing you typed. You trust whoever runs that address, so for passwords, download the project (its address is at the bottom of the page) and open it from disk.`;
+    const item = document.createElement("li"), file = document.createElement("a");
+    file.href = "thermal-studio.html";
+    file.download = "thermal-studio.html";
+    file.textContent = "download it as one file";
+    item.append(`This page was downloaded from ${location.hostname} and is now kept in this browser. It never looks for a newer version. The browser itself may still ask that address whether the page’s offline script has changed. A page can’t turn that off, and the request holds nothing you typed. For no contact at all, and for passwords, `, file, " and open that file instead.");
     document.querySelector("#privacy-dialog .facts-list").append(item);
   }
   store.tidy().catch(() => {}); // storage unavailable

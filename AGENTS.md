@@ -62,6 +62,7 @@ Refresh the catalogue and fixtures only when TiMini-Print changes. The current d
 - **No share target.** With one, the browser itself sends shared text to the server whenever the service worker is gone.
 - Opened from disk, storage is shared with every other local page, so `store.js` never keeps passwords there.
 - Every text field goes through `keepLocal()` in `panels.js`, which turns off browser features that send typed text to a server.
+- **The page never looks for updates.** Browsers check `sw.js` by themselves, so a changed `sw.js` refuses to install, and downloads nothing, unless the user pressed **Get the newest version** (`#newest` makes the cache `thermal-studio-wanted`).
 - **Print is only disabled while printing.** Otherwise it says what's missing and moves to it, or opens the Connect window.
 - While it prints, the preview shows what's being printed, not what's being edited: `render()` skips `paint()` until `stopper` is null. The paper follows the estimated speed and never passes the progress the printer reports.
 - `design.series()` works out the prints of a design with copies, `{n}` and `{item}`, and `Printer.printAll()` prints them through the ordinary `print()`, so pacing and fault checks stay the same. `error.printed` says how many came out.

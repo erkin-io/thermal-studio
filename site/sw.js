@@ -8,6 +8,8 @@ const VERSION = "dev";
 // file, or of a script, for hours, and the server ignores ?v=. So nothing is stored unless it all matches.
 const HASHES = {};
 const CACHE_NAME = `thermal-studio-${VERSION}`;
+// The page makes this one when the user presses "Get the newest version". Without it, nothing is downloaded again.
+const WANTED = "thermal-studio-wanted";
 
 const ASSETS = [
   "./",
@@ -49,6 +51,11 @@ function scopeUrl(path) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
+    // Browsers ask by themselves whether this file has changed. The version in use stays unless a newer one is wanted.
+    const names = await caches.keys();
+    const kept = self.registration.active && names.some((name) => name.startsWith("thermal-studio-") && name !== WANTED);
+    if (VERSION !== "dev" && kept && !names.includes(WANTED)) throw new Error("Nobody asked for a newer version.");
+    await caches.delete(WANTED);
     // All or nothing. A page that has moved on, or a script that doesn't match, ends it here, and the
     // browser tries again on a later visit.
     const download = async (asset) => {
@@ -95,7 +102,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (!url.href.startsWith(self.registration.scope)) return;
-  if (url.pathname === new URL("./sw.js", self.registration.scope).pathname) return;
+  // The offline file is only there to be downloaded, and only when somebody chooses its link.
+  if (["./sw.js", "./thermal-studio.html"].some((path) => url.pathname === new URL(path, self.registration.scope).pathname)) return;
 
   const isNavigate = request.mode === "navigate";
   const cacheKey = isNavigate ? scopeUrl("./index.html") : new URL(url.pathname, url.origin).href;
