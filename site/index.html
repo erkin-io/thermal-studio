@@ -1,29 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
   <meta charset="utf-8">
+  <!-- 'none' means this page can't load or send anything, even by mistake. 'self' is only for its own scripts and
+       style. The logo is inside the page, so it needs no addresses for pictures at all. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types sw">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
+  <meta name="google" content="notranslate">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Web Thermal Print">
+  <meta name="apple-mobile-web-app-title" content="Thermal Studio">
   <meta name="theme-color" content="#F7F9FC" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101417" media="(prefers-color-scheme: dark)">
-  <!-- connect-src 'none' means this page can't send your images or text anywhere, even by mistake. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types sw">
-  <meta name="description" content="Print text, pictures, QR codes and barcodes to 140+ Bluetooth, Serial and USB thermal printers straight from the browser. No app, account or server.">
-  <title>Web Thermal Print</title>
+  <meta name="description" content="Design and print labels, notes, QR codes and barcodes on small thermal printers. Works offline and sends nothing anywhere.">
+  <title>Thermal Studio</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="logo.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE2IDE0IDY4IDcyIiBmaWxsPSJub25lIj4KICA8c3R5bGU+CiAgICAuYm9keSB7IGZpbGw6ICMzRTVDNzY7IH0KICAgIC5wYXBlciB7IGZpbGw6ICNGN0Y5RkM7IHN0cm9rZTogIzNFNUM3NjsgfQogICAgLmluayB7IHN0cm9rZTogIzNFNUM3NjsgfQogICAgLnJ1bmUgeyBzdHJva2U6ICNGN0Y5RkM7IH0KICAgIEBtZWRpYSAocHJlZmVycy1jb2xvci1zY2hlbWU6IGRhcmspIHsKICAgICAgLmJvZHkgeyBmaWxsOiAjMjY0OTY1OyBzdHJva2U6ICNBNUNCRUI7IHN0cm9rZS13aWR0aDogMS4yOyB9CiAgICAgIC5wYXBlciB7IGZpbGw6ICNDRUU1RkE7IHN0cm9rZTogIzI2NDk2NTsgfQogICAgICAuaW5rIHsgc3Ryb2tlOiAjMjY0OTY1OyB9CiAgICAgIC5ydW5lIHsgc3Ryb2tlOiAjQ0VFNUZBOyB9CiAgICB9CiAgPC9zdHlsZT4KICA8IS0tIFByaW50ZXIgYm9keSB3aXRoIHRyYW5zcGFyZW50IGhvcml6b250YWwgcGFwZXIgc2xvdCBjdXRvdXQgLS0+CiAgPHBhdGggY2xhc3M9ImJvZHkiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI4LjcgMzAuMiBINzEuMyBBOC41IDguNSAwIDAgMSA3OS44IDM4LjcgVjc0LjcgQTguNSA4LjUgMCAwIDEgNzEuMyA4My4yIEgyOC43IEE4LjUgOC41IDAgMCAxIDIwLjIgNzQuNyBWMzguNyBBOC41IDguNSAwIDAgMSAyOC43IDMwLjIgWiBNMjkuMSAzOC4wIEg3MC45IEExLjkgMS45IDAgMCAxIDcwLjkgNDEuOCBIMjkuMSBBMS45IDEuOSAwIDAgMSAyOS4xIDM4LjAgWiIvPgogIDwhLS0gUmVjZWlwdCBwYXBlciB3aXRoIHNlcnJhdGVkIHRvcCBlZGdlIGVtZXJnaW5nIGZyb20gdGhlIHNsb3QgLS0+CiAgPHBhdGggY2xhc3M9InBhcGVyIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTMxLjkgMzkuOCBWMTcuMyBMMzQuOSAxOS42IEwzNy45IDE3LjMgTDQxLjAgMTkuNiBMNDQuMCAxNy4zIEw0Ny4wIDE5LjYgTDUwLjAgMTcuMyBMNTMuMCAxOS42IEw1Ni4wIDE3LjMgTDU5LjAgMTkuNiBMNjIuMSAxNy4zIEw2NS4xIDE5LjYgTDY4LjEgMTcuMyBWMzkuOCBaIi8+CiAgPCEtLSBQcmludGVkIGxpbmVzIG9uIHJlY2VpcHQgLS0+CiAgPHBhdGggY2xhc3M9ImluayIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTM3LjQgMjYuOCBINjIuNCBNMzcuNCAzMi4wIEg1NS41Ii8+CiAgPCEtLSBCbHVldG9vdGggc3ltYm9sIC0tPgogIDxwYXRoIGNsYXNzPSJydW5lIiBzdHJva2Utd2lkdGg9IjEuNjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTQ2LjIgNjUuNSBMNTMuOCA3Mi4xIEw0OS44IDc1LjUgVjYyLjEgTDUzLjggNjUuNSBMNDYuMiA3Mi4xIi8+Cjwvc3ZnPgo=">
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
   <link rel="stylesheet" href="style.css">
   <script defer src="raster.js"></script>
   <script defer src="codes.js"></script>
-  <script defer src="layout.js"></script>
-  <script defer src="editor.js"></script>
+  <script defer src="codes2d.js"></script>
+  <script defer src="picture.js"></script>
+  <script defer src="payloads.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="sheets.js"></script>
+  <script defer src="templates.js"></script>
+  <script defer src="items.js"></script>
+  <script defer src="design.js"></script>
+  <script defer src="store.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="panels.js"></script>
   <script defer src="connect.js"></script>
   <script defer src="feed.js"></script>
   <script defer src="core.js"></script>
@@ -55,23 +65,54 @@
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M4 6h16M4 12h9M4 18h13"/></symbol>
     <symbol id="i-center" viewBox="0 0 24 24"><path d="M4 6h16M7.5 12h9M5.5 18h13"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 6h16M11 12h9M7 18h13"/></symbol>
-    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-previous" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></symbol>
     <symbol id="i-turn" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.5-5.4M19.5 3.5v4.5H15"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.75"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5L4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.5 5L20 9.5 15.5 14M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14.5 6l3.5 3.5"/></symbol>
+    <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="11" height="11" rx="1.5"/><circle cx="15" cy="15" r="5.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-checklist" viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8.5 4.5M4 13l1.5 1.5 3-3M4 20l1.5 1.5 3-3M12 6.5h8M12 13.5h8M12 20h8"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4 3.5-6 7.5-6s7.5 2 7.5 6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11.5H11L6.5 20.5V16.5H4z"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5a4.5 4.5 0 1 0 0 7M6.5 11h6M6.5 13.5h6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.9h17M9.2 3.5v17M14.9 3.5v17"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M17.5 3v4M15.5 5h4M20 11v3M18.5 12.5h3M10 3.5v3M8.5 5h3"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
+    <symbol id="i-to-left" viewBox="0 0 24 24"><path d="M4 3.5v17M8 7h12v3.5H8zM8 14h7v3.5H8z"/></symbol>
+    <symbol id="i-to-centre" viewBox="0 0 24 24"><path d="M12 3.5V7M12 10.5V14M12 17.5v3M5 7h14v3.5H5zM8 14h8v3.5H8z"/></symbol>
+    <symbol id="i-to-right" viewBox="0 0 24 24"><path d="M20 3.5v17M4 7h12v3.5H4zM9 14h7v3.5H9z"/></symbol>
+    <symbol id="i-to-top" viewBox="0 0 24 24"><path d="M3.5 4h17M7 8v12h3.5V8zM14 8v7h3.5V8z"/></symbol>
+    <symbol id="i-to-middle" viewBox="0 0 24 24"><path d="M3.5 12H7M10.5 12H14M17.5 12h3M7 5v14h3.5V5zM14 8v8h3.5V8z"/></symbol>
+    <symbol id="i-to-bottom" viewBox="0 0 24 24"><path d="M3.5 20h17M7 4v12h3.5V4zM14 9v7h3.5V9z"/></symbol>
+    <symbol id="i-front" viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="11" rx="1.5" fill="currentColor"/><path d="M18 9h2v11H9v-2"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4H4v11h2"/><rect x="9" y="9" width="11" height="11" rx="1.5"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="M5 4h14v4H5zM5 10h14v4H5zM5 16h14v4H5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3.5h11.5l4 4V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM7.5 3.5V8.5h7V3.5M7 20.5v-7h10v7"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5"/></symbol>
   </svg>
 
   <header>
     <div class="brand">
-      <img src="logo.svg" alt="" class="brand-logo" width="44" height="46">
-      <div class="brand-text">
-        <h1>Web Thermal Print</h1>
-        <p class="hint">Print straight from your browser</p>
-      </div>
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE2IDE0IDY4IDcyIiBmaWxsPSJub25lIj4KICA8c3R5bGU+CiAgICAuYm9keSB7IGZpbGw6ICMzRTVDNzY7IH0KICAgIC5wYXBlciB7IGZpbGw6ICNGN0Y5RkM7IHN0cm9rZTogIzNFNUM3NjsgfQogICAgLmluayB7IHN0cm9rZTogIzNFNUM3NjsgfQogICAgLnJ1bmUgeyBzdHJva2U6ICNGN0Y5RkM7IH0KICAgIEBtZWRpYSAocHJlZmVycy1jb2xvci1zY2hlbWU6IGRhcmspIHsKICAgICAgLmJvZHkgeyBmaWxsOiAjMjY0OTY1OyBzdHJva2U6ICNBNUNCRUI7IHN0cm9rZS13aWR0aDogMS4yOyB9CiAgICAgIC5wYXBlciB7IGZpbGw6ICNDRUU1RkE7IHN0cm9rZTogIzI2NDk2NTsgfQogICAgICAuaW5rIHsgc3Ryb2tlOiAjMjY0OTY1OyB9CiAgICAgIC5ydW5lIHsgc3Ryb2tlOiAjQ0VFNUZBOyB9CiAgICB9CiAgPC9zdHlsZT4KICA8IS0tIFByaW50ZXIgYm9keSB3aXRoIHRyYW5zcGFyZW50IGhvcml6b250YWwgcGFwZXIgc2xvdCBjdXRvdXQgLS0+CiAgPHBhdGggY2xhc3M9ImJvZHkiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI4LjcgMzAuMiBINzEuMyBBOC41IDguNSAwIDAgMSA3OS44IDM4LjcgVjc0LjcgQTguNSA4LjUgMCAwIDEgNzEuMyA4My4yIEgyOC43IEE4LjUgOC41IDAgMCAxIDIwLjIgNzQuNyBWMzguNyBBOC41IDguNSAwIDAgMSAyOC43IDMwLjIgWiBNMjkuMSAzOC4wIEg3MC45IEExLjkgMS45IDAgMCAxIDcwLjkgNDEuOCBIMjkuMSBBMS45IDEuOSAwIDAgMSAyOS4xIDM4LjAgWiIvPgogIDwhLS0gUmVjZWlwdCBwYXBlciB3aXRoIHNlcnJhdGVkIHRvcCBlZGdlIGVtZXJnaW5nIGZyb20gdGhlIHNsb3QgLS0+CiAgPHBhdGggY2xhc3M9InBhcGVyIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTMxLjkgMzkuOCBWMTcuMyBMMzQuOSAxOS42IEwzNy45IDE3LjMgTDQxLjAgMTkuNiBMNDQuMCAxNy4zIEw0Ny4wIDE5LjYgTDUwLjAgMTcuMyBMNTMuMCAxOS42IEw1Ni4wIDE3LjMgTDU5LjAgMTkuNiBMNjIuMSAxNy4zIEw2NS4xIDE5LjYgTDY4LjEgMTcuMyBWMzkuOCBaIi8+CiAgPCEtLSBQcmludGVkIGxpbmVzIG9uIHJlY2VpcHQgLS0+CiAgPHBhdGggY2xhc3M9ImluayIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTM3LjQgMjYuOCBINjIuNCBNMzcuNCAzMi4wIEg1NS41Ii8+CiAgPCEtLSBCbHVldG9vdGggc3ltYm9sIC0tPgogIDxwYXRoIGNsYXNzPSJydW5lIiBzdHJva2Utd2lkdGg9IjEuNjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTQ2LjIgNjUuNSBMNTMuOCA3Mi4xIEw0OS44IDc1LjUgVjYyLjEgTDUzLjggNjUuNSBMNDYuMiA3Mi4xIi8+Cjwvc3ZnPgo=" alt="" class="brand-logo" width="44" height="46">
+      <h1>Thermal Studio</h1>
     </div>
+    <div class="tools" role="group" aria-label="Design">
+      <button type="button" class="icon-button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button type="button" class="icon-button" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      <button type="button" class="icon-button" id="new" title="New design" aria-label="New design"><svg class="icon" aria-hidden="true"><use href="#i-new"/></svg></button>
+      <button type="button" class="icon-button" id="save" title="Save design" aria-label="Save design"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg></button>
+    </div>
+    <button type="button" id="privacy" class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Nothing leaves this page</span></button>
     <button type="button" id="connect" class="primary">
       <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>
       <span id="connect-label">Connect</span>
@@ -83,92 +124,132 @@
     This browser can’t connect to printers. Open this page in Chrome or Edge on a computer or Android phone.
     You can still prepare a print here.
   </p>
-
   <div id="update-ready" class="notice update" hidden>
-    <p>A new version is ready. Updating clears what’s on the page.</p>
+    <p>A new version is ready. Updating clears what’s on the paper.</p>
     <button type="button" id="update-now" class="tonal">Update now</button>
   </div>
 
   <main>
-    <form id="controls">
-      <section class="card" aria-labelledby="printer-title">
-        <div class="printer-bar">
-          <div class="printer-summary">
-            <h2 id="printer-title" class="field-label">Printer</h2>
-            <strong id="model-name">Auto-detect</strong>
-            <span id="model-meta" class="hint">Works out the model when you connect</span>
-          </div>
-          <button type="button" id="change-model" class="tonal">Choose</button>
+    <aside id="rail" class="rail" aria-label="Add to the print">
+      <div class="tabs" role="tablist" aria-label="Add to the print">
+        <button type="button" role="tab" data-tab="add" id="for-add" aria-controls="tab-add" aria-selected="true">Add</button>
+        <button type="button" role="tab" data-tab="layouts" id="for-layouts" aria-controls="tab-layouts" aria-selected="false" tabindex="-1">Layouts</button>
+        <button type="button" role="tab" data-tab="saved" id="for-saved" aria-controls="tab-saved" aria-selected="false" tabindex="-1">Saved</button>
+      </div>
+      <div id="tab-add" role="tabpanel" aria-labelledby="for-add"></div>
+      <div id="tab-layouts" role="tabpanel" aria-labelledby="for-layouts" hidden></div>
+      <div id="tab-saved" role="tabpanel" aria-labelledby="for-saved" hidden>
+        <p id="saved-empty" class="hint">Nothing is saved. A design is gone when you close the page, unless you press Save.</p>
+        <ul id="saved-list" class="cards" role="list"></ul>
+        <div class="row">
+          <label class="chip file">Open a file<input type="file" id="open-file" accept=".json,application/json"></label>
+          <button type="button" class="chip" id="export-all" hidden>Save all as a file</button>
         </div>
-        <div class="field" id="paper-row" hidden>
-          <label for="paper-select">Paper</label>
-          <select id="paper-select"></select>
-        </div>
-        <p id="untested-notice" class="notice" hidden>
-          This model hasn’t been tested on a real printer yet. Try a short print first.
-        </p>
-      </section>
+      </div>
+      <input type="file" id="picture-file" accept="image/*" hidden>
+    </aside>
 
-      <section class="design" aria-labelledby="design-title">
-        <h2 id="design-title">What to print</h2>
-        <ol id="blocks" class="blocks" role="list" aria-labelledby="design-title"></ol>
-        <div class="add-blocks" role="group" aria-label="Add to the print">
-          <button type="button" data-add="text"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg>Text</button>
-          <button type="button" data-add="image"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>Picture</button>
-          <button type="button" data-add="qr"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg>QR code</button>
-          <button type="button" data-add="barcode"><svg class="icon" aria-hidden="true"><use href="#i-barcode"/></svg>Barcode</button>
-          <button type="button" data-add="columns"><svg class="icon" aria-hidden="true"><use href="#i-columns"/></svg>Columns</button>
-          <button type="button" data-add="line"><svg class="icon" aria-hidden="true"><use href="#i-line"/></svg>Line</button>
+    <section id="preview" class="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title" class="visually-hidden">Paper</h2>
+      <div class="stage-bar">
+        <p id="dimensions" class="hint"></p>
+        <div id="stepper" class="stepper" role="group" aria-label="Print shown" hidden>
+          <button type="button" class="icon-button" id="previous" aria-label="Previous print"><svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg></button>
+          <output id="which"></output>
+          <button type="button" class="icon-button" id="next" aria-label="Next print"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
-      </section>
+        <div class="tools" role="group" aria-label="Zoom">
+          <button type="button" class="icon-button" id="zoom-out" title="Smaller" aria-label="Smaller"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" class="icon-button" id="zoom-in" title="Bigger" aria-label="Bigger"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+      <div id="pen-bar" class="pen-bar" hidden>
+        <strong>Draw on the paper</strong>
+        <label>Thickness <input type="range" id="pen-thick" min="0.25" max="4" step="0.25" value="0.5"></label>
+        <button type="button" class="tonal" id="pen-done">Done</button>
+      </div>
+      <div class="slot"></div>
+      <div id="stage" class="preview-stage">
+        <div id="paper" class="paper">
+          <div id="sheet" class="sheet">
+            <canvas id="print-canvas" width="384" height="1" role="img" aria-label="The print, dot for dot"></canvas>
+            <div class="mark" hidden></div>
+            <div id="overlay" class="overlay"></div>
+            <div id="guides" class="guides"></div>
+            <div id="marquee" class="marquee" hidden></div>
+          </div>
+        </div>
+        <p id="start-hint" class="hint start-hint">Add something from the list, choose a layout, or paste text or a picture here.</p>
+      </div>
+      <p id="total" class="hint" hidden></p>
+    </section>
 
-      <section class="card" aria-labelledby="settings-title">
-        <h2 id="settings-title">Print settings</h2>
-        <div class="fields">
-          <div class="field">
-            <label for="copies">Copies</label>
-            <input type="number" id="copies" min="1" max="50" value="1" required inputmode="numeric" autocomplete="off">
-          </div>
-          <div class="field" id="density-field">
-            <label for="density">Darkness</label>
-            <select id="density">
-              <option value="1">Lightest</option>
-              <option value="2">Light</option>
-              <option value="3" selected>Normal</option>
-              <option value="4">Dark</option>
-              <option value="5">Darkest</option>
-            </select>
-          </div>
+    <div class="side">
+      <form id="controls" novalidate autocomplete="off">
+        <div id="inspector" class="inspector" role="region" aria-label="Options of the selection" hidden></div>
+
+        <div id="page-panel" class="page-panel">
+          <section aria-labelledby="printer-title">
+            <div class="printer-bar">
+              <div class="printer-summary">
+                <h2 id="printer-title" class="field-label">Printer</h2>
+                <strong id="model-name">Auto-detect</strong>
+                <span id="model-meta" class="hint">Works out the model when you connect</span>
+              </div>
+              <button type="button" id="change-model" class="tonal">Choose</button>
+            </div>
+            <div class="field" id="paper-row" hidden>
+              <label for="paper-select">Paper</label>
+              <select id="paper-select"></select>
+            </div>
+            <p id="untested-notice" class="notice" hidden>
+              This model hasn’t been tested on a real printer yet. Try a short print first.
+            </p>
+          </section>
+          <section aria-labelledby="settings-title">
+            <h2 id="settings-title">Print settings</h2>
+            <div class="field" id="density-field">
+              <label for="density">Darkness <output id="density-name"></output></label>
+              <input type="range" id="density" min="1" max="5" step="1" value="3">
+            </div>
+            <div class="fields" id="length-field">
+              <div class="field">
+                <label for="length-kind">Paper length</label>
+                <select id="length-kind"><option value="auto">As long as needed</option><option value="fixed">Always the same</option></select>
+              </div>
+              <div class="field" id="length-mm" hidden>
+                <label for="length">Length (mm)</label>
+                <input type="number" id="length" min="5" max="1000" step="1" value="50">
+              </div>
+            </div>
+            <div id="apart-field" hidden>
+              <label class="check" for="apart"><input type="checkbox" id="apart"> Feed every copy to the cutter</label>
+              <p class="hint">Uses about 1 cm more paper for each copy. Without it there’s a small gap to cut with scissors.</p>
+            </div>
+            <button type="button" id="strips" class="link-button" hidden>Print darkness test strips</button>
+          </section>
         </div>
         <details id="series">
-          <summary>
-            <svg class="icon chevron" aria-hidden="true"><use href="#i-next"/></svg>
-            Numbers and lists
-          </summary>
+          <summary><svg class="icon chevron" aria-hidden="true"><use href="#i-next"/></svg> Numbers and lists</summary>
           <div class="details-body">
-            <p class="hint">Make each print different. {n} goes up by one every time, and {item} becomes the next line of a list, such as names.</p>
-            <div class="row">
-              <button type="button" data-insert="{n}">Insert {n}</button>
-              <button type="button" data-insert="{item}">Insert {item}</button>
-            </div>
-            <div class="field" id="first-field" hidden>
+            <p class="hint">Make each print different. {n} goes up by one every time. {item} becomes the next line of a list, and {1}, {2} the parts of that line between commas, semicolons or tabs.</p>
+            <div class="field" id="first-field">
               <label for="first">Start {n} at</label>
-              <input type="text" id="first" value="1" maxlength="18" autocomplete="off" inputmode="numeric" pattern="[0-9]+" title="Digits only">
+              <input type="text" id="first" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" value="1" maxlength="18" inputmode="numeric" pattern="[0-9]+" title="Digits only">
             </div>
-            <div class="field" id="list-field" hidden>
-              <label for="list">List for {item}, with one print for each line</label>
-              <textarea id="list" class="short" rows="4" autocomplete="off"></textarea>
+            <div class="field" id="list-field">
+              <label for="list">List, with one print for each line</label>
+              <textarea id="list" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" class="short" rows="4" placeholder="Anna, room 4&#10;Ben, room 7"></textarea>
             </div>
           </div>
         </details>
-      </section>
-    </form>
+      </form>
 
-    <!-- The preview and the Print button: beside the design on wide screens, and a bar at the bottom of small ones. -->
-    <div id="output" class="output">
+      <!-- The Print button: under the options on wide screens, and a bar at the bottom of small ones. -->
+      <div id="output" class="output">
       <!-- Only on phones, and only until it's answered. -->
       <section id="install" class="install" aria-labelledby="install-title" hidden>
-        <h2 id="install-title">Install Web Thermal Print?</h2>
+        <h2 id="install-title">Install Thermal Studio?</h2>
         <p class="hint">It opens from your home screen, even without internet.</p>
         <p id="install-steps" hidden>Tap <strong>Share</strong> in your browser, then <strong>Add to Home Screen</strong>.</p>
         <div class="dialog-actions">
@@ -176,46 +257,334 @@
           <button type="button" id="install-yes" class="primary">Install</button>
         </div>
       </section>
-      <section id="preview" class="preview" aria-labelledby="preview-title">
-        <div class="preview-head">
-          <h2 id="preview-title">Preview</h2>
-          <p id="dimensions" class="hint"></p>
-        </div>
-        <div class="slot"></div>
-        <div id="stage" class="preview-stage">
-          <div id="paper" class="paper">
-            <div id="sheet" class="sheet">
-              <canvas id="print-canvas" width="384" height="1" role="img" aria-label="Preview of the print, dot for dot"></canvas>
-              <div id="mark" class="mark" hidden></div>
-            </div>
+        <div class="print-bar">
+          <p id="error" role="alert"></p>
+          <p id="status" role="status"></p>
+          <progress id="progress" max="1" value="0" aria-label="Print progress" hidden></progress>
+          <p id="keep-open" class="hint" hidden>Keep this screen open and in view while printing.</p>
+          <div class="actions">
+            <label class="copies" for="copies">Copies <input type="number" id="copies" min="1" max="50" value="1" required inputmode="numeric" form="controls"></label>
+            <button type="submit" form="controls" id="print" class="primary">Print</button>
+            <button type="button" id="stop" class="tonal" hidden>Stop</button>
           </div>
+          <p id="announce" class="visually-hidden" role="status"></p>
         </div>
-        <div id="stepper" class="stepper" role="group" aria-label="Print shown" hidden>
-          <button type="button" class="icon-button" id="previous" aria-label="Previous print"><svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg></button>
-          <output id="which"></output>
-          <button type="button" class="icon-button" id="next" aria-label="Next print"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
-        </div>
-        <p id="total" class="hint" hidden></p>
-      </section>
-
-      <div class="print-bar">
-        <p id="error" role="alert"></p>
-        <p id="status" role="status"></p>
-        <progress id="progress" max="1" value="0" aria-label="Print progress" hidden></progress>
-        <p id="keep-open" class="hint" hidden>Keep this screen open and in view while printing.</p>
-        <div class="actions">
-          <button type="button" id="toggle-preview" class="tonal" aria-expanded="false" aria-controls="preview">Preview</button>
-          <button type="submit" form="controls" id="print" class="primary">Print</button>
-          <button type="button" id="stop" class="tonal" hidden>Stop</button>
-        </div>
-        <p id="announce" class="visually-hidden" role="status"></p>
       </div>
     </div>
   </main>
 
   <footer>
-    <p>Made by <a href="https://gnzlt.com">Gnzlt.com</a></p>
+    <p><a href="https://github.com/erkin-io/thermal-studio" rel="noreferrer">Thermal Studio</a> is free and open source. Based on <a href="https://github.com/Gnzlt/WebThermalPrint" rel="noreferrer">Web Thermal Print</a> by Gnzlt. <button type="button" class="link-button" popovertarget="licences">Licences</button></p>
   </footer>
+
+  <!-- The same texts as LICENSE and licences/, because they have to go with every copy of the page. A test compares them. -->
+  <div id="licences" popover aria-label="Licences">
+    <h2>Thermal Studio and Web Thermal Print</h2>
+    <pre>MIT License
+
+Copyright (c) 2026 Gnzlt
+Copyright (c) 2026 Thermal Studio contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    <h2>TiMini-Print</h2>
+    <pre>TiMini-Print
+Copyright 2026 Daniel Banecki
+
+Licensed under the Apache License, Version 2.0.
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in the License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.</pre>
+    <h2>ESCPOS-ThermalPrinter-Android</h2>
+    <pre>ESCPOS-ThermalPrinter-Android
+
+MIT License
+
+Copyright (c) 2019 Franck ALARY
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    <h2>niimbot-web-bluetooth</h2>
+    <pre>niimbot-web-bluetooth
+
+MIT License
+
+Copyright (c) 2026 iscarelli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    <h2>bwip-js</h2>
+    <pre>bwip-js 4.11.4, https://github.com/metafloor/bwip-js
+Used for the table of PDF417 bar patterns in site/codes2d.js. bwip-js generates it from
+Barcode Writer in Pure PostScript (BWIPP), https://github.com/bwipp/postscriptbarcode, which has the same licence.
+
+MIT License
+
+Copyright (c) 2011-2026 Mark Warren
+Copyright (c) 2004-2024 Terry Burton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</pre>
+  </div>
 
   <!-- The Connect window. connect.js shows one step at a time. -->
   <dialog id="connect-dialog" closedby="any" aria-labelledby="connect-title">
@@ -315,192 +684,6 @@
     </section>
   </dialog>
 
-  <!-- A block of a design. editor.js puts the template for its kind in .block-body, and layout.js draws it. -->
-  <template id="block">
-    <li class="block">
-      <details>
-        <summary>
-          <svg class="icon chevron" aria-hidden="true"><use href="#i-next"/></svg>
-          <svg class="icon block-icon" aria-hidden="true"><use/></svg>
-          <span class="block-name"></span>
-          <span class="block-excerpt"></span>
-          <span class="block-alert" hidden>Check this</span>
-        </summary>
-        <div class="block-tools">
-          <button type="button" class="icon-button" data-action="up" title="Move up"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
-          <button type="button" class="icon-button" data-action="down" title="Move down"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
-          <button type="button" class="icon-button" data-action="remove" title="Remove"><svg class="icon" aria-hidden="true"><use href="#i-delete"/></svg></button>
-        </div>
-        <div class="block-body"></div>
-      </details>
-    </li>
-  </template>
-
-  <template id="block-text" data-name="Text">
-    <label for="text" class="visually-hidden">Text to print</label>
-    <textarea id="text" data-key="text" rows="4" placeholder="Type something to print"></textarea>
-    <div class="fields">
-      <div class="field">
-        <label for="font">Font</label>
-        <select id="font" data-key="font">
-          <option value="sans-serif">Sans</option>
-          <option value="serif">Serif</option>
-          <option value="monospace">Mono</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="size">Size</label>
-        <select id="size" data-key="size" data-number>
-          <option value="2.8">Small</option>
-          <option value="4" selected>Medium</option>
-          <option value="6">Large</option>
-          <option value="10">Huge</option>
-        </select>
-      </div>
-    </div>
-    <div class="row">
-      <fieldset class="segments">
-        <legend class="visually-hidden">Align</legend>
-        <label title="Left"><input type="radio" name="align" value="left" data-key="align" aria-label="Left" checked><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></label>
-        <label title="Centre"><input type="radio" name="align" value="center" data-key="align" aria-label="Centre"><svg class="icon" aria-hidden="true"><use href="#i-center"/></svg></label>
-        <label title="Right"><input type="radio" name="align" value="right" data-key="align" aria-label="Right"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></label>
-      </fieldset>
-      <label class="chip"><input type="checkbox" data-key="bold">Bold</label>
-      <label class="chip"><input type="checkbox" data-key="underline">Underline</label>
-      <label class="chip"><input type="checkbox" data-key="invert">White on black</label>
-    </div>
-  </template>
-
-  <template id="block-image" data-name="Picture">
-    <label for="file" class="visually-hidden">Picture file</label>
-    <input type="file" id="file" accept="image/*">
-    <p class="hint when-empty">You can also drop or paste a picture anywhere on the page.</p>
-    <div class="fields when-filled">
-      <div class="field">
-        <label for="style">Style</label>
-        <select id="style" data-key="style">
-          <option value="photo">Photo</option>
-          <option value="crisp">Photo, more contrast</option>
-          <option value="even">Even dots</option>
-          <option value="line">Drawing, no greys</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="scale">Size</label>
-        <select id="scale" data-key="scale" data-number>
-          <option value="1">Full size</option>
-          <option value="0.75">75%</option>
-          <option value="0.5">50%</option>
-          <option value="0.25">25%</option>
-          <option value="fill">Fill the label</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="brightness">Brightness</label>
-        <input type="range" id="brightness" data-key="brightness" data-number min="-100" max="100" value="0">
-      </div>
-      <div class="field">
-        <label for="contrast">Contrast</label>
-        <input type="range" id="contrast" data-key="contrast" data-number min="-100" max="100" value="0">
-      </div>
-    </div>
-    <div class="row when-filled">
-      <button type="button" data-action="turn" class="chip"><svg class="icon" aria-hidden="true"><use href="#i-turn"/></svg>Rotate</button>
-      <label class="chip"><input type="checkbox" data-key="trim">Trim white edges</label>
-      <label class="chip"><input type="checkbox" data-key="invert">Swap black and white</label>
-    </div>
-  </template>
-
-  <template id="block-qr" data-name="QR code">
-    <div class="field">
-      <label for="qr-text">Text or link</label>
-      <textarea id="qr-text" data-key="text" rows="2" class="short" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://example.com" aria-describedby="qr-note"></textarea>
-    </div>
-    <div class="fields">
-      <div class="field">
-        <label for="qr-size">Size</label>
-        <select id="qr-size" data-key="size" data-number>
-          <option value="15">Small</option>
-          <option value="25" selected>Medium</option>
-          <option value="40">Large</option>
-          <option value="full">As big as fits</option>
-        </select>
-      </div>
-    </div>
-    <p id="qr-note" class="block-note"></p>
-  </template>
-
-  <template id="block-barcode" data-name="Barcode">
-    <div class="field">
-      <label for="barcode-text">Text or number</label>
-      <input type="text" id="barcode-text" data-key="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="barcode-note">
-    </div>
-    <div class="fields">
-      <div class="field wide">
-        <label for="barcode-kind">Type</label>
-        <select id="barcode-kind" data-key="kind">
-          <option value="code128">Code 128 (letters and numbers)</option>
-          <option value="ean13">EAN-13 (shops, 13 digits)</option>
-          <option value="ean8">EAN-8 (8 digits)</option>
-          <option value="upca">UPC-A (12 digits)</option>
-          <option value="upce">UPC-E (8 digits)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="barcode-height">Height</label>
-        <select id="barcode-height" data-key="height" data-number>
-          <option value="6">Short</option>
-          <option value="10" selected>Medium</option>
-          <option value="20">Tall</option>
-        </select>
-      </div>
-    </div>
-    <div class="row">
-      <label class="chip"><input type="checkbox" data-key="label" checked>Text underneath</label>
-    </div>
-    <p id="barcode-note" class="block-note"></p>
-  </template>
-
-  <template id="block-columns" data-name="Columns">
-    <div class="field">
-      <label for="columns-text">One row on each line, with | between left and right</label>
-      <textarea id="columns-text" data-key="text" rows="3" class="short" placeholder="Coffee | 3.50&#10;Cake | 4.00"></textarea>
-    </div>
-    <div class="fields">
-      <div class="field">
-        <label for="columns-font">Font</label>
-        <select id="columns-font" data-key="font">
-          <option value="sans-serif">Sans</option>
-          <option value="serif">Serif</option>
-          <option value="monospace">Mono</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="columns-size">Size</label>
-        <select id="columns-size" data-key="size" data-number>
-          <option value="2.8">Small</option>
-          <option value="4" selected>Medium</option>
-          <option value="6">Large</option>
-          <option value="10">Huge</option>
-        </select>
-      </div>
-    </div>
-    <div class="row">
-      <label class="chip"><input type="checkbox" data-key="bold">Bold</label>
-    </div>
-  </template>
-
-  <template id="block-line" data-name="Line">
-    <div class="field">
-      <label for="line-style">Style</label>
-      <select id="line-style" data-key="style">
-        <option value="solid">Thin</option>
-        <option value="thick">Thick</option>
-        <option value="dashed">Dashed</option>
-      </select>
-    </div>
-  </template>
-
   <dialog id="model-dialog" closedby="any" aria-labelledby="model-dialog-title">
     <div class="dialog-head">
       <h1 id="model-dialog-title">Choose a printer</h1>
@@ -512,6 +695,81 @@
     </search>
     <p id="model-count" class="hint" role="status"></p>
     <ul id="model-list" class="model-list" role="list"></ul>
+  </dialog>
+
+  <dialog id="crop-dialog" closedby="any" aria-labelledby="crop-title">
+    <h1 id="crop-title">Crop the picture</h1>
+    <p class="hint">Drag over the part to keep, or drag a corner.</p>
+    <div id="crop-area" class="crop-area">
+      <canvas id="crop-canvas"></canvas>
+      <div id="crop-box" class="crop-box"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="crop-all">Whole picture</button>
+      <button type="button" id="crop-trim">Trim white edges</button>
+      <button type="button" id="crop-done" class="primary">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="save-dialog" closedby="any" aria-labelledby="save-title">
+    <h1 id="save-title">Save this design</h1>
+    <div class="field"><label for="save-name">Name</label><input type="text" id="save-name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" value="My design" maxlength="80"></div>
+    <p>Anyone who can use this browser or open the file can read what you save. Only these are left out: passwords for Wi-Fi and one-time codes, and what you marked with <strong>Password: leave out when saving</strong>. Other text is saved, even if there’s a password in it.</p>
+    <div id="save-secrets-field">
+      <p>Passwords in this design are left out. You type them again next time.</p>
+      <label class="check" for="save-secrets"><input type="checkbox" id="save-secrets"> Save the passwords too</label>
+      <p id="save-secrets-hint" class="hint">They aren’t encrypted, and traces can stay on this computer’s disk after you delete them.</p>
+    </div>
+    <p id="save-shared" class="hint">This page is a file on your computer. In some browsers, other web page files you open can read what’s saved here, so passwords only go into a file.</p>
+    <p class="hint">Of a picture, only the part you see is saved, without the place and time a phone may have written into it.</p>
+    <div class="dialog-actions">
+      <button type="button" id="save-file">Save as a file</button>
+      <button type="button" id="save-here" class="primary">Save in this browser</button>
+    </div>
+  </dialog>
+
+  <dialog id="ask-dialog" closedby="any" aria-labelledby="ask-title">
+    <form method="dialog">
+      <h1 id="ask-title"></h1>
+      <p id="ask-text"></p>
+      <div class="dialog-actions"><button value="no" id="ask-no">Cancel</button><button value="yes" id="ask-yes" class="primary"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="privacy-dialog" closedby="any" aria-labelledby="privacy-title">
+    <div class="dialog-head">
+      <h1 id="privacy-title">Nothing leaves this page</h1>
+      <button type="button" id="privacy-close" class="icon-button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <ul class="facts-list">
+      <li>No code in this page sends anything. A rule in the page also makes the browser refuse requests, forms and anything from another address.</li>
+      <li>There’s no account, no counting of visits, no error reports, and no fonts or scripts from elsewhere.</li>
+      <li>A design is gone when you close the page, unless you press Save. Passwords for Wi-Fi and one-time codes, and text you mark as a password, are left out unless you ask.</li>
+      <li>The browser remembers your settings: the printer and its name, the paper, the darkness, the zoom and how you connected.</li>
+      <li>The print goes to the printer over Bluetooth. Small printers often don’t encrypt that, so a person nearby with special equipment could read it.</li>
+      <li>Browser extensions can read every page you open. For passwords, use a window without extensions.</li>
+      <li>To be completely sure, switch the internet off. The page works the same.</li>
+    </ul>
+    <div class="dialog-actions">
+      <button type="button" id="erase">Erase all saved data</button>
+    </div>
+  </dialog>
+
+  <dialog id="strips-dialog" closedby="any" aria-labelledby="strips-title">
+    <h1 id="strips-title">Darkness test strips</h1>
+    <p>Prints six short strips on 6 cm of paper, with a pause between them. Each changes one thing, so a photo shows what makes this printer print dark.</p>
+    <ul class="facts-list">
+      <li><strong>1</strong> the settings from the printer catalogue</li>
+      <li><strong>2</strong> with a higher density</li>
+      <li><strong>3</strong> with more energy</li>
+      <li><strong>4</strong> with a higher quality step</li>
+      <li><strong>5</strong> with all three</li>
+      <li><strong>6</strong> the settings this page uses, which also has blank rows first and a slower motor</li>
+    </ul>
+    <div class="dialog-actions">
+      <button type="button" id="strips-no">Cancel</button>
+      <button type="button" id="strips-go" class="primary">Print the strips</button>
+    </div>
   </dialog>
 </body>
 </html>

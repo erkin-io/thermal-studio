@@ -1,5 +1,5 @@
-// Offline cache and Android Web Share Target handler.
-// Only handles same-origin static files; never sends user text or pictures anywhere.
+// Offline cache. It only ever asks the server for the files in the list below, by name. There's no way to share
+// text to the page from another app, because the browser would send that to the server if this script were gone.
 "use strict";
 
 // Publishing puts the commit here (tools/stamp.mjs). A copy that still says "dev" always asks the network first.
@@ -7,24 +7,26 @@ const VERSION = "dev";
 // And the fingerprints of the scripts and styles of that version. A proxy may hand out an old copy of this
 // file, or of a script, for hours, and the server ignores ?v=. So nothing is stored unless it all matches.
 const HASHES = {};
-const CACHE_NAME = `web-thermal-print-${VERSION}`;
-const SHARE_CACHE = "web-thermal-print-share";
+const CACHE_NAME = `thermal-studio-${VERSION}`;
 
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
-  "./logo.svg",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-192.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png",
   "./raster.js",
   "./codes.js",
-  "./layout.js",
-  "./editor.js",
+  "./codes2d.js",
+  "./picture.js",
+  "./payloads.js",
+  "./icons.js",
+  "./sheets.js",
+  "./templates.js",
+  "./items.js",
+  "./design.js",
+  "./store.js",
+  "./studio.js",
+  "./panels.js",
   "./connect.js",
   "./feed.js",
   "./core.js",
@@ -76,62 +78,32 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((key) => key.startsWith("web-thermal-print-") && key !== CACHE_NAME && key !== SHARE_CACHE)
+        .filter((key) => key.startsWith("thermal-studio-") && key !== CACHE_NAME)
         .map((key) => caches.delete(key)),
     );
     await self.clients.claim();
   })());
 });
 
-async function handleShareTarget(request) {
-  try {
-    const form = await request.formData();
-    const file = form.get("picture");
-    const cache = await caches.open(SHARE_CACHE);
-    if (file && typeof file.arrayBuffer === "function" && file.size > 0) {
-      await cache.put(
-        scopeUrl("./__shared__/image"),
-        new Response(file, { headers: { "Content-Type": file.type || "application/octet-stream" } }),
-      );
-      return Response.redirect(scopeUrl("./?shared=image"), 303);
-    }
-    const parts = [form.get("title"), form.get("text"), form.get("url")]
-      .filter((part) => typeof part === "string" && part.trim())
-      .map((part) => part.trim());
-    const unique = [];
-    for (const part of parts) {
-      if (!unique.some((existing) => existing === part || existing.includes(part))) unique.push(part);
-    }
-    if (unique.length) {
-      await cache.put(
-        scopeUrl("./__shared__/text"),
-        new Response(unique.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } }),
-      );
-      return Response.redirect(scopeUrl("./?shared=text"), 303);
-    }
-  } catch {
-    // Fall through to normal launch if the shared payload can't be parsed.
-  }
-  return Response.redirect(scopeUrl("./"), 303);
-}
-
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  const sharePath = new URL("./share-target", self.registration.scope).pathname;
-  if (request.method === "POST" && url.pathname === sharePath) {
-    event.respondWith(handleShareTarget(request));
+  if (request.method !== "GET") { // the page never sends anything
+    event.respondWith(new Response("Not allowed", { status: 405 }));
     return;
   }
-
-  if (request.method !== "GET") return;
   if (!url.href.startsWith(self.registration.scope)) return;
   if (url.pathname === new URL("./sw.js", self.registration.scope).pathname) return;
 
   const isNavigate = request.mode === "navigate";
   const cacheKey = isNavigate ? scopeUrl("./index.html") : new URL(url.pathname, url.origin).href;
+  // An address that isn't one of the page's files could only be there to carry something away.
+  if (!ASSETS.some((asset) => scopeUrl(asset) === cacheKey) || !/^(\?v=[\w.-]{1,64})?$/.test(isNavigate ? "" : url.search)) {
+    event.respondWith(new Response("Not found", { status: 404 }));
+    return;
+  }
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -141,7 +113,7 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
     }
     try {
-      const response = await fetch(request, VERSION === "dev" ? { cache: "no-cache" } : undefined);
+      const response = await fetch(isNavigate ? scopeUrl("./index.html") : request, VERSION === "dev" ? { cache: "no-cache" } : undefined);
       if (VERSION === "dev" && response.ok) await cache.put(cacheKey, response.clone());
       return response;
     } catch {

@@ -111,6 +111,59 @@ test("BLE transport resolves V5X bulk channel, Phomemo listenToAll, YHK ackEvery
   assert.deepEqual(yWrite.writes.map((w) => w.ack), [false, false, false, false, false, false, false, true, false, true]);
 });
 
+// As measured on an MX10 with Windows: connecting soon after leaving gives the old connection, which drops.
+function reconnectingDevice({ stale = 1, never = false } = {}) {
+  const made = [];
+  const fresh = () => [{ uuid: uuid("ae30"), characteristics: [mockChar(uuid("ae01"), { writeWithoutResponse: true }), mockChar(uuid("ae02"), { notify: true })] }];
+  const device = mockBleDevice("MX10", fresh());
+  let left = stale;
+  Object.assign(device.gatt, {
+    connected: true, connects: 0,
+    disconnect() { this.connected = false; },
+    async connect() {
+      this.connects++;
+      this.connected = true;
+      const old = never || left-- > 0, services = fresh();
+      made.push(services);
+      const drop = async () => { device.gatt.connected = false; device.disconnect(); throw new DOMException("GATT Server is disconnected.", "NetworkError"); };
+      return { getPrimaryServices: old ? drop : async () => services.map((s) => ({ uuid: s.uuid, getCharacteristics: async () => s.characteristics })), getPrimaryService: drop };
+    },
+  });
+  return { device, made };
+}
+
+test("reconnecting goes on until a connection really works, and Stop doesn't lose the printer", async (t) => {
+  const usual = { ...transports.AGAIN };
+  Object.assign(transports.AGAIN, { first: 20, next: 10 });
+  t.after(() => Object.assign(transports.AGAIN, usual));
+  const { setup } = catalog.getModel("mx10");
+  const { device, made } = reconnectingDevice({ stale: 2 });
+  const transport = await transports.createBleTransport(device, device.services, setup);
+  let closed = 0;
+  transport.onClose = () => closed++;
+  await Promise.all([transport.reopen(), transport.reopen()]);
+  assert.deepEqual([device.gatt.connects, closed], [3, 0], "two connections that dropped, and one that works");
+  await transport.send(new Uint8Array(5));
+  assert.equal(made[2][0].characteristics[0].writes.length, 1, "it writes to the new connection");
+  device.disconnect();
+  assert.equal(closed, 1, "and notices when that one is lost");
+
+  const second = reconnectingDevice({ stale: 1 }), stopper = new AbortController();
+  const other = await transports.createBleTransport(second.device, second.device.services, setup);
+  const waiting = other.reopen(stopper.signal);
+  stopper.abort();
+  await assert.rejects(waiting, { code: "cancelled" });
+  await other.reopen();
+  assert.ok(second.device.gatt.connected);
+
+  // Disconnected by the user meanwhile: it doesn't connect behind their back.
+  const third = reconnectingDevice(), gone = await transports.createBleTransport(third.device, third.device.services, setup);
+  const going = gone.reopen();
+  await gone.close();
+  await assert.rejects(going, { code: "lost" });
+  assert.equal(third.device.gatt.connected, false);
+});
+
 test("Serial transport uses setup.stream chunking, calls gate(), receives data and closes cleanly", async () => {
   const written = [];
   let closed = false;

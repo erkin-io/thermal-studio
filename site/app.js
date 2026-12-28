@@ -1,14 +1,16 @@
 // The page: picks the printer and paper, shows the print dot for dot, and sends it to the printer.
 (() => {
   "use strict";
-  const { raster, core, catalog, transports, layout, feed, option, createEditor, createConnectWindow } = globalThis.WebThermalPrint;
+  const { raster, core, catalog, transports, items, feed, option, store, studio: { createStudio }, panels: { createPanels, keepLocal }, design: { MARGIN, EMPTY, createDesign, geometry, series: seriesFor, render: renderDesign, secretsOf }, createConnectWindow } = globalThis.WebThermalPrint;
   const $ = (id) => document.getElementById(id);
 
   const STORE_MODEL = "tp.model";
   const STORE_PAPERS = "tp.papers";
   const STORE_CHOICES = "tp.choices";
   const STORE_SMALL = "tp.smallPackets";
-  const STORE_PREVIEW = "tp.preview";
+  const STORE_DARK = "tp.dark"; // only once the user has chosen
+  const STORE_ZOOM = "tp.zoom";
+  const STORE_APART = "tp.apart";
   const STORE_INSTALL = "tp.install"; // whether the question about installing has been answered
   const FIXABLE_FAULTS = new Set(["paper", "cover", "battery", "hot", "ribbon", "cutter"]);
 
@@ -35,15 +37,13 @@
   let connectedDeviceName = "";
   let connecting = false;
   let current = null; // { page: { dots, width, height }, text, cut } ready for printer.print()
-  let broken = null; // { block, error } if part of the design can't be printed
+  let broken = null; // { item, error } if part of the design can't be printed
   let stopper = null;
   let shown = 0; // which print of a series is in the preview
   let running = 1; // how many are being printed
   let accepted = false; // told that some prints don't fit, and nothing has changed since
-  let places = new Map(); // where each block is on the page in the preview
-  let marked = null; // the block being edited, which the preview points out
-
-  let peeking = false; // the preview is only open to show the paper coming out
+  let onShow = { w: 48, h: 30, mm: 8, roll: true, places: new Map(), notes: new Map(), geometry: null }; // the page on screen, in mm
+  let zoom = loadJson(STORE_ZOOM, 1);
 
   const say = (text) => { $("status").textContent = text; };
   const fail = (text) => { $("error").textContent = text; };
@@ -57,13 +57,46 @@
       ?? papers[0];
   }
 
-  const editor = createEditor({
-    list: $("blocks"),
-    onChange: changed,
-    onError: fail,
-    onFocus: (block) => { marked = block; showMark(true); },
-    announce: (text) => { $("announce").textContent = text; },
-  });
+  // ---- The design
+
+  const design = createDesign({ onChange: changed });
+  const panelsAnnounce = (text) => { $("announce").textContent = text; };
+  const editor = createStudio({ design, page: () => onShow, onEdit: edit, announce: panelsAnnounce });
+
+  // Changes an item, and moves what's under it along, so a longer text doesn't end up behind the next item.
+  let under = null; // the items below the one being edited, decided once, so growing back moves the same ones
+  function edit(item, changes, { quiet = false } = {}) {
+    const fill = (options) => currentFill(options, secretsOf(item)), g = onShow.geometry;
+    const high = () => { const { image } = items.draw(item, g, fill); return image ? image.height / g.dotsPerMm : (item.turn ?? 0) % 180 ? item.w : item.h ?? EMPTY; };
+    const before = high(), from = item.y + before;
+    if (under?.id !== item.id) under = { id: item.id, below: new Set(design.items.filter((other) => other !== item && other.y >= from - 0.3).map(({ id }) => id)) };
+    if (quiet) design.place(item, changes); else design.set(item, changes);
+    const by = Object.keys(changes).every((key) => key === "x" || key === "y") ? 0 : high() - before;
+    if (by) for (const other of design.items) if (under.below.has(other.id) && !design.isSelected(other.id)) design.place(other, { y: Math.max(0, other.y + by) });
+    if ("y" in changes) under = null; // somewhere else now
+    if (quiet) changed({});
+  }
+  let currentFill = (options) => options;
+
+  const pictureInput = $("picture-file");
+  let pictureFor = null;
+  function choosePicture(item = null) {
+    pictureFor = item;
+    pictureInput.value = "";
+    pictureInput.click();
+  }
+  pictureInput.addEventListener("change", () => { if (pictureInput.files[0]) openPicture(pictureInput.files[0], pictureFor); });
+  async function openPicture(file, item = null) {
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); } catch { fail("That file couldn’t be opened as a picture."); return; }
+    if (item && design.get(item.id)) { edit(design.get(item.id), { bitmap, blob: file, crop: null }); panels.build(); return; }
+    const w = onShow.tape ? 48 : Math.min(onShow.w, 48), H = Math.max(1, Math.round((192 * bitmap.height) / bitmap.width));
+    const best = H <= 2000 ? globalThis.WebThermalPrint.picture.auto(items.pictureGray({ bitmap }, 192, H), 192, H) : {};
+    panels.add({ type: "image", bitmap, blob: file, w, ...pickSettings(best) }, { focus: false });
+  }
+  const pickSettings = ({ style = "photo", brightness = 0, contrast = 0, gamma = null }) => ({ style, brightness, contrast, gamma });
+
+  const panels = createPanels({ design, studio: editor, edit, page: () => onShow, fail, tell: say, announce: panelsAnnounce, openPicture, choosePicture });
 
   // ---- Preview
 
@@ -96,27 +129,34 @@
     return rem >= 15 ? `about ${mins} min ${rem} s` : `about ${mins} min`;
   }
 
-  function changed() {
+  // what: { structure } when items came, went or were selected, so the forms have to be made again.
+  let rebuild = false;
+  function changed(what = {}) {
     if (!stopper) paperFeed.rest();
-    fail("");
-    accepted = false;
+    if (!what.selection) fail("");
+    if (what.structure) rebuild = true;
+    if (what.structure || what.moved) under = null;
+    if (!what.selection) {
+      accepted = false;
+      if (!stopper && $("status").textContent.startsWith("Saved")) say(""); // not true any more
+    }
     renderSoon();
   }
 
   // ---- Copies, {n} and {item}
 
-  function seriesOf(blocks) {
+  function seriesOf(list) {
     const copies = Math.min(50, Math.max(1, Math.floor(+$("copies").value) || 1));
-    return layout.series(blocks, { copies, first: $("first").value, list: $("list").value });
+    return seriesFor(list, { copies, first: design.first, list: design.list });
   }
 
   // Draws print i of a design. view is the page the way it's read, and current is what to send, or null.
-  function draw(blocks, series, i, g, paper) {
-    const { page: view, cut, hasPicture, notes, places: where } = layout.render(blocks, g, { fill: series.fill(i) });
+  function draw(blocks, series, i, g, paper, length = design.length) {
+    const { page: view, cut, hasPicture, notes, places: where } = renderDesign(blocks, g, { fill: series.fill(i), length });
     const problem = [...notes].find(([, note]) => note.error);
     return {
       view, notes, where,
-      broken: problem ? { block: problem[0], error: problem[1].error } : null,
+      broken: problem ? { item: problem[0], error: problem[1].error } : null,
       current: view && { page: raster.rotate(view, paper.rotate ?? 0), text: !hasPicture, cut },
     };
   }
@@ -158,9 +198,11 @@
     await new Promise((resolve) => setTimeout(resolve, 150)); // wait for a pause in the typing
     if (signal.aborted) return;
     // Copies of the blocks, so drawing the others doesn't push out what's kept for the one on show.
-    const found = await survey(editor.blocks.map((block) => ({ ...block })), series, g, paper, setup, signal);
+    const found = await survey(design.items.map((item) => ({ ...item })), series, g, paper, setup, signal);
     if (!found || signal.aborted) return;
-    const cm = found.height / g.dotsPerMm / 10;
+    // With the white it feeds after each print and after the last one.
+    const { lead = 0, gap = 0, tail = 0 } = setup.tune ?? {}, between = $("apart").checked ? tail : gap;
+    const cm = (found.height + lead + between * (series.count - 1) + tail) / g.dotsPerMm / 10;
     const length = g.height || g.sideways ? "" : `, ${cm < 100 ? `${cm.toFixed(1)} cm` : `${(cm / 100).toFixed(1)} m`} of paper`;
     $("total").textContent = found.broken
       ? `${series.count} prints. Number ${found.broken.at + 1} can’t be printed: ${found.broken.error}`
@@ -175,31 +217,44 @@
   }
 
   function render() {
+    for (const key of ["first", "list"]) if ($(key).value !== design[key] && document.activeElement !== $(key)) $(key).value = design[key];
     const setup = currentSetup(), paper = activePaper;
-    const g = layout.geometry(setup, paper);
-    const series = seriesOf(editor.blocks);
+    const g = geometry(setup, paper);
+    const series = seriesOf(design.items);
     shown = series.varies ? Math.min(shown, series.count - 1) : 0;
-    const { view: page, notes, where, ...drawn } = draw(editor.blocks, series, shown, g, paper);
+    currentFill = series.fill(shown);
+    const { view: page, notes, where, ...drawn } = draw(design.items, series, shown, g, paper);
     ({ current, broken } = drawn);
-    places = where;
-    editor.showNotes(notes);
-    $("first-field").hidden = !series.uses.number;
-    $("list-field").hidden = !series.uses.item;
-    if ($("series").dataset.used !== String(series.uses.number || series.uses.item)) {
-      $("series").open = series.uses.number || series.uses.item;
-      $("series").dataset.used = $("series").open;
-    }
+    $("series").toggleAttribute("data-used", series.uses.number || series.uses.item);
+    if ((series.uses.number || series.uses.item) && !$("series").dataset.opened) { $("series").open = true; $("series").dataset.opened = "yes"; }
     $("stepper").hidden = !series.varies;
     $("which").textContent = `${shown + 1} of ${series.count}`;
     $("previous").disabled = shown === 0;
     $("next").disabled = shown === series.count - 1;
     if (!stopper) $("print").textContent = series.count > 1 ? `Print ${series.count}` : "Print";
     showTotal(series, g, paper, setup);
-    if (!stopper) paint(page, g); // while it prints, the preview shows what's being printed
-    showMark();
+    if (!stopper) { // while it prints, the preview shows what's being printed
+      // An empty item is on screen but not on the page, so there has to be paper under it.
+      const reach = Math.max(0, ...[...where.values()].map((place) => place.y + place.h + MARGIN)), mm = g.dotsPerMm;
+      const least = g.height ?? Math.round((design.length ?? Math.max(reach, design.items.length ? 0 : 34, editor.pen ? Math.max(60, onShow.h) : 0)) * mm); // room to draw
+      const sheet = page && page.height >= least ? page : raster.pad(page ?? { dots: new Uint8Array(0), width: g.width ?? 320, height: 0 }, { bottom: least - (page?.height ?? 0) });
+      onShow = { w: sheet.width / mm, h: sheet.height / mm, mm, roll: !g.height && !design.length, tape: g.sideways && !g.width, places: where, notes, geometry: g };
+      paint(sheet, g);
+      editor.sync();
+    }
+    panels.sync({ rebuild });
+    rebuild = false;
+    $("start-hint").hidden = design.items.length > 0;
+    $("undo").disabled = !design.canUndo;
+    $("redo").disabled = !design.canRedo;
+    $("new").disabled = $("save").disabled = !design.items.length;
+    $("length-field").hidden = Boolean(g.height || g.sideways);
+    $("length-kind").value = design.length ? "fixed" : "auto";
+    $("length-mm").hidden = !design.length;
+    if (design.length && document.activeElement !== $("length")) $("length").value = design.length;
 
     $("dimensions").textContent = current ? describe(setup, paper, g, page, current.cut)
-      : broken ? "Something in the design needs fixing." : "Add something to see it here.";
+      : broken ? "Something in the design needs fixing." : `${Math.round((g.width ?? 384) / g.dotsPerMm)} mm wide paper`;
     refresh();
   }
 
@@ -216,7 +271,8 @@
     const side = g.edge.side * g.dotsPerMm, end = g.edge.end * g.dotsPerMm;
     const paperWidth = width + side * 2, percent = (part) => `${(part / paperWidth) * 100}%`;
     $("paper").style.setProperty("--ratio", shape === "roll" ? 100 : paperWidth / (height + end * 2));
-    $("paper").style.setProperty("--most", `${paperWidth * 2}px`);
+    $("preview").style.setProperty("--dots", `${paperWidth}px`);
+    $("sheet").style.setProperty("--mm", `${100 / (width / g.dotsPerMm)}%`);
     $("sheet").style.setProperty("--side", percent(side));
     $("sheet").style.setProperty("--end", percent(end));
     const image = new ImageData(width, height);
@@ -235,24 +291,9 @@
   }
   new ResizeObserver(sharpen).observe($("print-canvas"));
 
-  // Points out the block being edited, if there's more than one.
-  function showMark(scroll = false) {
-    const place = !stopper && editor.blocks.length > 1 ? places.get(marked) : null;
-    const { width, height } = $("print-canvas"), { style } = $("mark");
-    $("mark").hidden = !place;
-    if (!place) return;
-    style.insetInlineStart = `${(place.x / width) * 100}%`;
-    style.insetBlockStart = `${(place.y / height) * 100}%`;
-    style.inlineSize = `${(place.width / width) * 100}%`;
-    style.blockSize = `${(place.height / height) * 100}%`;
-    if (!scroll) return;
-    const stage = $("stage"), [box, mark] = [stage.getBoundingClientRect(), $("mark").getBoundingClientRect()];
-    if (mark.top < box.top + 24 || mark.bottom > box.bottom) stage.scrollTop += mark.top - box.top - Math.max(24, (box.height - mark.height) / 2);
-  }
-
   function describe(setup, paper, g, page, cut) {
     const time = formatDuration(estimateSeconds(setup, g.dotsPerMm, current.page));
-    const tail = !cut ? "" : g.height ? ". Doesn’t all fit, so some is cut off." : ". Too long, so the end is cut off.";
+    const tail = !cut ? "" : !g.height && (g.sideways ? page.width : page.height) >= g.longest ? ". Too long, so the end is cut off." : ". Part of it is outside the paper and won’t be printed.";
     const [across, along] = paper.mm ?? [];
     if (paper.height && across && along) return `${across} × ${along} mm label, ${time}${tail}`;
     if (g.isSheet) return `${paper.label}, ${time}${tail}`;
@@ -260,13 +301,12 @@
     return `${Math.round(wide / g.dotsPerMm)} mm wide, ${(long / g.dotsPerMm / 10).toFixed(1)} cm long, ${time}${tail}`;
   }
 
-  // On small screens the preview opens above the Print button, and stays up to date while you edit.
-  function showPreview(open, keep = true) {
-    peeking = !keep && open;
-    $("output").toggleAttribute("data-open", open);
-    $("toggle-preview").setAttribute("aria-expanded", String(open));
-    $("toggle-preview").textContent = open ? "Hide preview" : "Preview";
-    if (keep) saveJson(STORE_PREVIEW, open);
+  // At 1 every dot of the print is one pixel, so it stays sharp.
+  const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
+  function setZoom(value) {
+    zoom = ZOOMS.includes(value) ? value : 1;
+    $("preview").style.setProperty("--zoom", zoom);
+    saveJson(STORE_ZOOM, zoom);
     sharpen();
   }
 
@@ -295,6 +335,7 @@
 
   function applyModel(model) {
     selectedModel = model;
+    showDarkness();
     accepted = false;
     if (!model) {
       $("model-name").textContent = "Auto-detect";
@@ -302,6 +343,7 @@
       $("change-model").textContent = "Choose";
       $("untested-notice").hidden = true;
       $("density-field").hidden = false;
+      $("strips").hidden = $("apart-field").hidden = true;
       $("small-packets").checked = false;
       populatePapers([AUTO_PAPER]);
       render();
@@ -312,6 +354,7 @@
     $("change-model").textContent = "Change";
     $("untested-notice").hidden = model.tested;
     $("density-field").hidden = model.setup.family === "receipt";
+    $("strips").hidden = $("apart-field").hidden = !model.setup.tune;
     $("small-packets").checked = smallPacketChoices[model.key] ?? Boolean(model.setup.smallPackets);
     populatePapers(model.papers);
     render();
@@ -406,6 +449,7 @@
     $("change-model").disabled = printing;
     $("paper-select").disabled = printing;
     $("print").disabled = printing;
+    $("strips").disabled = printing;
     if (printing) $("previous").disabled = $("next").disabled = true;
     $("stop").hidden = !printing || !(printer?.canStop || running > 1);
     $("progress").hidden = !printing;
@@ -545,17 +589,17 @@
     say("");
     fail(broken ? broken.error : current ? "" : "Add something to print first.");
     if (broken || !current) {
-      editor.focus(broken?.block ?? editor.blocks[0]);
+      if (broken) design.select(broken.item.id);
       return;
     }
 
     // Everything is copied first, so changing the design while it prints makes no difference.
-    const blocks = editor.blocks.map((block) => ({ ...block }));
+    const blocks = design.items.map((item) => ({ ...item })), { length } = design;
     const series = seriesOf(blocks), { count } = series;
     const setup = currentSetup(), paper = activePaper, level = +$("density").value, { text } = current;
-    const g = layout.geometry(setup, paper);
+    const g = geometry(setup, paper);
     if (series.noList) {
-      fail("Type the list for {item} first, with one line for each print.");
+      fail("Type the list first, with one line for each print.");
       $("series").open = true;
       $("list").focus();
       return;
@@ -569,14 +613,19 @@
     $("progress").value = 0;
     say("Printing…");
     refresh();
-    showMark();
+    editor.setPen(null);
+    design.select([]);
     keepAwake();
-    let turn = 0, out; // which print it's on, and a promise for its paper being out
+    let turn = 0; // which print it's on
     try {
-      if (series.varies && !(await allFit(blocks, series, g, paper, setup, signal))) return;
-      if (paperFeed.moves && !$("output").hasAttribute("data-open")) showPreview(true, false);
+      if (transport.reopening) {
+        say("Connecting to the printer again. This takes a few seconds…");
+        await transport.reopen(signal);
+        say("Printing…");
+      }
+      if (!(await allFit(blocks, series, g, paper, setup, signal))) return;
       const confirmed = await printer.printAll(count, (i) => {
-        const { view, current: { page } } = draw(blocks, series, i, g, paper);
+        const { view, current: { page } } = draw(blocks, series, i, g, paper, length);
         if (series.varies) {
           shown = i;
           $("which").textContent = `${i + 1} of ${count}`;
@@ -584,7 +633,7 @@
         paperFeed.next(() => paint(view, g), estimateSeconds(setup, g.dotsPerMm, page));
         return page;
       }, {
-        paper, text, level, signal,
+        paper, text, level, signal, apart: $("apart").checked,
         seconds: (page) => estimateSeconds(setup, g.dotsPerMm, page),
         onStart: (i) => { turn = i; if (count > 1) say(`Printing ${i + 1} of ${count}…`); },
         onProgress: (done) => {
@@ -592,7 +641,7 @@
           paperFeed.progress(done * count - turn);
         },
       });
-      out = paperFeed.finish(confirmed);
+      paperFeed.finish(confirmed);
       const all = count > 1 ? ` all ${count}` : "";
       if (confirmed === true) say(`Printed${all}.`);
       else if (confirmed === false) say(`Sent${all}, but the printer didn’t confirm it finished.`);
@@ -609,7 +658,6 @@
       awake?.release();
       awake = null;
       render();
-      Promise.resolve(out).then(() => setTimeout(() => { if (peeking && !stopper) showPreview(false, false); }, 1500));
     }
   }
 
@@ -623,13 +671,64 @@
     shown = problem ? problem.at : cut[0];
     if (problem) {
       fail(`Nothing was printed. Number ${problem.at + 1} can’t be: ${problem.error}`);
-      const block = editor.blocks[blocks.indexOf(problem.block)];
-      if (block) editor.focus(block);
+      design.select(problem.item.id);
     } else {
       accepted = true;
-      fail(`Nothing was printed yet.${dontFit(cut, series)} Press Print again to print them anyway.`);
+      fail(`Nothing was printed yet.${series.varies ? dontFit(cut, series) : " Part of the design doesn’t fit on the paper."} Press Print again to print it anyway.`);
     }
     return false;
+  }
+
+  // Strips that differ in one thing at a time, to see on paper what makes a printer print dark.
+  const STRIPS = [
+    ["1  catalogue", {}], ["2  density only", { density: 200 }], ["3  energy only", { energy: 32768 }], ["4  quality only", { quality: 5 }],
+    ["5  all three", { density: 200, energy: 32768, quality: 5 }], ["6  this page", null],
+  ];
+  function stripPage(title) {
+    const width = 384, height = 40, ctx = items.blank(width, height);
+    ctx.font = "bold 20px Arial, sans-serif";
+    ctx.fillText(title, 0, 10);
+    ctx.font = "18px Arial, sans-serif";
+    ctx.fillText("Hello World 0123", 0, 30);
+    const slope = ctx.createLinearGradient(280, 0, width, 0);
+    slope.addColorStop(0, "#000");
+    slope.addColorStop(1, "#fff");
+    ctx.fillRect(190, 0, 80, height);
+    ctx.fillStyle = slope;
+    ctx.fillRect(280, 0, width - 280, height);
+    const gray = raster.toGray(ctx.getImageData(0, 0, width, height).data);
+    return { dots: raster.dither(gray, width, height), width, height };
+  }
+  const activeUsual = () => currentSetup().tune?.usual ?? 3;
+  async function printStrips() {
+    if (stopper || connecting) return;
+    if (!printer) { connectWindow.open(); return; }
+    const { signal } = stopper = new AbortController();
+    running = STRIPS.length;
+    fail("");
+    refresh();
+    keepAwake();
+    try {
+      for (const [i, [title, recipe]] of STRIPS.entries()) {
+        say(`Printing strip ${i + 1} of ${STRIPS.length}…`);
+        $("progress").value = i / STRIPS.length;
+        const last = i === STRIPS.length - 1;
+        await printer.print(stripPage(title), { paper: activePaper, text: true, level: recipe ? 3 : activeUsual(), recipe: recipe && { ...recipe, tail: last ? 100 : 16 }, signal });
+        // The head has to cool down, or the last strips would have an advantage.
+        for (let wait = 0; wait < 40 && i < STRIPS.length - 1 && !signal.aborted; wait++) await core.sleep(100);
+        if (signal.aborted) throw new core.PrinterError("cancelled");
+      }
+      say("Strips printed. Compare the black squares and the first line of each.");
+    } catch (error) {
+      say("");
+      if (error.code === "cancelled") say(error.message); else fail(explain(error));
+    } finally {
+      stopper = null;
+      running = 1;
+      awake?.release();
+      awake = null;
+      render();
+    }
   }
 
   // Phones stop talking to the printer once the screen turns off. Not every browser can prevent it.
@@ -660,8 +759,19 @@
       }
       accepted = false;
       render();
-    } else if (id === "copies" || id === "first" || id === "list") changed();
+    } else if (id === "first" || id === "list") design.setSeries({ [id]: event.target.value });
+    else if (id === "length" && event.target.validity.valid && +event.target.value) design.setLength(+event.target.value);
+    else if (id === "density") { saveJson(STORE_DARK, +event.target.value); showDarkness(); }
   });
+  $("copies").addEventListener("input", () => changed());
+  $("apart").checked = loadJson(STORE_APART, false);
+  $("apart").addEventListener("change", ({ target }) => { saveJson(STORE_APART, target.checked); changed(); });
+  $("length-kind").addEventListener("change", ({ target }) => design.setLength(target.value === "fixed" ? Math.max(5, Math.ceil(onShow.h)) : null));
+  const DARKNESS = ["Lightest", "Light", "Normal", "Dark", "Darkest"];
+  function showDarkness() {
+    $("density").value = Math.min(5, Math.max(1, loadJson(STORE_DARK, selectedModel?.setup.tune?.usual ?? 3)));
+    $("density-name").textContent = DARKNESS[$("density").value - 1];
+  }
   $("small-packets").addEventListener("change", ({ target: { checked } }) => {
     if (selectedModel) {
       smallPacketChoices[selectedModel.key] = checked;
@@ -672,22 +782,24 @@
   });
   $("previous").addEventListener("click", () => step(-1));
   $("next").addEventListener("click", () => step(1));
-  document.querySelector(".add-blocks").addEventListener("click", ({ target }) => {
-    const type = target.closest("[data-add]")?.dataset.add;
-    if (!type) return;
-    const block = editor.add(type);
-    editor.focus(block);
-    if (type === "image") editor.elementOf(block).querySelector("input[type=file]").click();
-  });
   $("stop").addEventListener("click", () => { stopper?.abort(); say("Stopping…"); });
-  $("series").addEventListener("click", ({ target }) => { if (target.dataset.insert) editor.typeIn(target.dataset.insert); });
-  $("toggle-preview").addEventListener("click", () => showPreview(!$("output").hasAttribute("data-open")));
-  // Pressing a part of the preview opens it for editing. The list of blocks does the same for the keyboard.
-  $("print-canvas").addEventListener("click", ({ target, offsetX, offsetY }) => {
-    const x = (offsetX / target.clientWidth) * target.width, y = (offsetY / target.clientHeight) * target.height;
-    const [block] = [...places].find(([, p]) => x >= p.x && x < p.x + p.width && y >= p.y && y < p.y + p.height) ?? [];
-    if (block) editor.focus(block);
+  $("undo").addEventListener("click", design.undo);
+  $("redo").addEventListener("click", design.redo);
+  $("new").addEventListener("click", () => { design.load({ items: [] }); });
+  $("save").addEventListener("click", () => panels.openSave());
+  $("zoom-in").addEventListener("click", () => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)]));
+  $("zoom-out").addEventListener("click", () => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)]));
+  $("pen-thick").addEventListener("input", ({ target }) => editor.setPen({ thick: +target.value }));
+  $("pen-done").addEventListener("click", () => { editor.setPen(null); renderSoon(); });
+  $("privacy").addEventListener("click", () => $("privacy-dialog").showModal());
+  $("privacy-close").addEventListener("click", () => $("privacy-dialog").close());
+  $("erase").addEventListener("click", async () => {
+    if (!await panels.ask("Erase everything?", "This deletes your saved designs and the settings this page keeps in this browser. It can’t be undone.", "Erase")) return;
+    try { await store.erase(); location.reload(); } catch (error) { $("privacy-dialog").close(); fail(error.message); }
   });
+  $("strips").addEventListener("click", () => $("strips-dialog").showModal());
+  $("strips-no").addEventListener("click", () => $("strips-dialog").close());
+  $("strips-go").addEventListener("click", () => { $("strips-dialog").close(); printStrips(); });
   $("connect").addEventListener("click", () => connectWindow.open());
   $("disconnect").addEventListener("click", () => {
     connectWindow.close();
@@ -712,20 +824,26 @@
     event.preventDefault();
     document.body.classList.remove("dropping");
     const file = pictureIn(event.dataTransfer);
-    if (file) editor.setPicture(file);
+    if (file) openPicture(file);
   });
   addEventListener("paste", (event) => {
-    const file = pictureIn(event.clipboardData);
-    if (file) { event.preventDefault(); editor.setPicture(file); }
+    if (document.querySelector("dialog[open]")) return;
+    const file = pictureIn(event.clipboardData), typing = editor.typing(event.target);
+    if (!typing && editor.canPaste) { event.preventDefault(); editor.actions.paste(); return; }
+    if (file) { event.preventDefault(); openPicture(file); return; }
+    if (typing) return;
+    event.preventDefault();
+    const text = event.clipboardData.getData("text/plain").trim();
+    if (text) panels.add({ type: "text", text }, { focus: false });
   });
   addEventListener("beforeunload", (event) => { if (stopper) event.preventDefault(); });
 
   // ---- Progressive Web App (offline cache, installing, shared files/text)
 
-  const isSecureAppOrigin =
+  const isSecureAppOrigin = !("single" in document.documentElement.dataset) && (
     location.protocol === "https:" ||
     location.hostname === "localhost" ||
-    location.hostname === "127.0.0.1";
+    location.hostname === "127.0.0.1");
 
   if ("serviceWorker" in navigator && isSecureAppOrigin) {
     const swUrl = globalThis.trustedTypes
@@ -781,39 +899,24 @@
     if (/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) offer();
   }
 
-  async function consumeSharedPayload() {
-    const shared = new URLSearchParams(location.search).get("shared");
-    if (shared !== "image" && shared !== "text") return;
-    history.replaceState(null, "", location.pathname);
-    if (!("caches" in globalThis)) return;
-    try {
-      const cache = await caches.open("web-thermal-print-share");
-      const key = new URL(shared === "image" ? "./__shared__/image" : "./__shared__/text", location.href).href;
-      const response = await cache.match(key);
-      if (!response) return;
-      await cache.delete(key);
-      if (shared === "image") await editor.setPicture(await response.blob());
-      else editor.typeIn(await response.text());
-    } catch {
-      // Ignore unavailable cache storage.
-    }
-  }
-
   if ("launchQueue" in window) {
     window.launchQueue.setConsumer(async (params) => {
       const handle = params.files?.[0];
       if (!handle) return;
-      try { await editor.setPicture(await handle.getFile()); } catch { /* ignore */ }
+      try { await openPicture(await handle.getFile()); } catch { /* ignore */ }
     });
   }
 
   $("unsupported").hidden = transports.bluetoothSupported || transports.serialSupported || transports.usbSupported;
-  // An earlier version kept designs in the browser. Nothing can open them now, so they go.
-  try { indexedDB.deleteDatabase("thermal-printer"); } catch { /* no database here */ }
-  editor.add("text");
+  for (const control of document.querySelectorAll("input, textarea")) keepLocal(control);
+  if (/^https?:$/.test(location.protocol)) {
+    const item = document.createElement("li");
+    item.textContent = `The page itself comes from ${location.hostname}. The browser looks there for a newer version now and then, and that request holds nothing you typed. You trust whoever runs that address, so for passwords, download the project (its address is at the bottom of the page) and open it from disk.`;
+    document.querySelector("#privacy-dialog .facts-list").append(item);
+  }
+  store.tidy().catch(() => {}); // storage unavailable
+  setZoom(zoom);
   applyModel(selectedModel);
-  consumeSharedPayload();
-  showPreview(loadJson(STORE_PREVIEW, false));
   // A USB printer used before connects by itself.
   if (transports.usbSupported) {
     connect(transports.reconnectUsb).then(({ error = "" }) => {

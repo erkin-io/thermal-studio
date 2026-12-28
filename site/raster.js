@@ -21,7 +21,9 @@
 
   // Returns one byte per dot, 1 = black.
   function threshold(gray) {
-    return Uint8Array.from(gray, (v) => (v < 128 ? 1 : 0));
+    const dots = new Uint8Array(gray.length); // a plain loop, because this runs with every key typed
+    for (let i = 0; i < dots.length; i++) dots[i] = gray[i] < 128 ? 1 : 0;
+    return dots;
   }
 
   // Floyd-Steinberg error diffusion.

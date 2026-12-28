@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { stamp } from "../tools/stamp.mjs";
 
@@ -102,7 +102,11 @@ test("manifest.webmanifest satisfies Android, iOS and subpath PWA requirements",
   assert.ok(manifest.background_color && manifest.theme_color);
 
   const byKey = new Map();
-  for (const icon of manifest.icons) {
+  for (const { src, ...rest } of manifest.icons) {
+    // The icons are inside the manifest, because the page's rule allows no picture from an address, not even its own.
+    const file = readdirSync(new URL("icons/", SITE_DIR)).map((name) => `icons/${name}`).concat("logo.svg").find((name) => src === `data:${rest.type};base64,${readSiteBuf(name).toString("base64")}`);
+    assert.ok(file, "every icon is one of the files in site/icons");
+    const icon = { src: file, ...rest };
     assert.ok(siteExists(icon.src), `icon exists: ${icon.src}`);
     assert.notEqual(icon.purpose, "any maskable", "do not combine any and maskable on one icon");
     if (icon.type === "image/png") {
@@ -132,9 +136,9 @@ test("index.html includes iOS/Android PWA tags and preserves strict CSP", () => 
   assert.match(html, /<meta name="mobile-web-app-capable" content="yes">/);
   assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes">/);
   assert.match(html, /<meta name="apple-mobile-web-app-status-bar-style" content="default">/);
-  assert.match(html, /<meta name="apple-mobile-web-app-title" content="Web Thermal Print">/);
+  assert.match(html, /<meta name="apple-mobile-web-app-title" content="Thermal Studio">/);
   assert.match(html, /<link rel="manifest" href="manifest\.webmanifest">/);
-  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="icons\/apple-touch-icon\.png">/);
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="data:image\/png;base64,[\w+/=]+">/);
 
   const cspMatch = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
   assert.ok(cspMatch, "CSP meta tag present");
@@ -157,16 +161,15 @@ test("everything the scripts and labels point to is in the page, once", () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], "no id is used twice");
   const wanted = new Set();
-  for (const file of ["app.js", "connect.js", "editor.js"]) {
+  for (const file of ["app.js", "connect.js", "panels.js", "studio.js"]) {
     for (const [, id] of readSite(file).matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)) wanted.add(id);
   }
   for (const [, list] of html.matchAll(/\s(?:for|aria-controls|aria-describedby|aria-labelledby|commandfor|list)="([^"]+)"/g)) {
     for (const id of list.split(" ")) wanted.add(id);
   }
   for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) wanted.add(id);
-  const kinds = [...html.matchAll(/data-add="(\w+)"/g)].map((m) => m[1]);
-  for (const kind of kinds) wanted.add(`block-${kind}`).add(`i-${kind}`);
-  assert.ok(wanted.size > 70 && kinds.length === 6, `${wanted.size} ids, ${kinds.length} kinds`);
+  wanted.delete("item-note"); // panels.js makes it
+  assert.ok(wanted.size > 100, `${wanted.size} ids`);
   assert.deepEqual([...wanted].filter((id) => !ids.includes(id)), []);
 });
 
@@ -190,9 +193,9 @@ test("sw.js precaches every static asset referenced by index.html and manifest",
   for (const [, src] of html.matchAll(/<script defer src="([^"]+)"/g)) referenced.add(`./${src}`);
   for (const [, href] of html.matchAll(/<link[^>]+href="([^"]+)"/g)) referenced.add(`./${href}`);
   for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) referenced.add(`./${src}`);
-  for (const icon of manifest.icons) referenced.add(`./${icon.src}`);
 
   for (const asset of referenced) {
+    if (asset.startsWith("./data:")) continue; // the logo is inside the page
     assert.ok(swAssets.has(asset), `sw.js ASSETS covers ${asset}`);
   }
 });
@@ -210,7 +213,7 @@ const page = { method: "GET", mode: "navigate", url: `${scope}?shared=image` };
 const script = { method: "GET", mode: "no-cors", url: `${scope}app.js?v=one` };
 
 // A server holding one version of the site, which can go offline, lose a file, or have a proxy in front
-// that still holds some files of an older version (stale: { "layout.js": "one" }).
+// that still holds some files of an older version (stale: { "design.js": "one" }).
 function server(body) {
   const state = { body, online: true, missing: null, stale: {}, asked: [] };
   state.fetchImpl = async (req) => {
@@ -242,8 +245,8 @@ test("stamp.mjs versions every script and style, and fails loudly if it can't", 
 test("a published version is stored whole and served without the network", async () => {
   const web = server("one");
   const sw = makeSwHarness({ scope, fetchImpl: web.fetchImpl, source: swVersion("one") });
-  sw.store.set("web-thermal-print-v0", new Map());
-  sw.store.set("web-thermal-print-share", new Map());
+  sw.store.set("thermal-studio-v0", new Map());
+  sw.store.set("thermal-studio-share", new Map()); // from an earlier version
   sw.store.set("other-site-cache", new Map());
 
   await sw.dispatchLifecycle("install");
@@ -251,12 +254,12 @@ test("a published version is stored whole and served without the network", async
   assert.equal(sw.skippedWaiting, false);
   await sw.dispatchLifecycle("activate");
   assert.equal(sw.claimed, true);
-  assert.deepEqual([...sw.store.keys()].sort(), ["other-site-cache", "web-thermal-print-one", "web-thermal-print-share"]);
+  assert.deepEqual([...sw.store.keys()].sort(), ["other-site-cache", "thermal-studio-one"]);
 
   web.online = false;
   assert.equal(await (await sw.dispatchFetch(page)).text(), fileOf("one", `${scope}index.html`));
   assert.equal(await (await sw.dispatchFetch(script)).text(), `one:${scope}app.js`);
-  assert.equal((await sw.dispatchFetch({ method: "GET", mode: "no-cors", url: `${scope}nothing.js` })).status, 503);
+  assert.equal((await sw.dispatchFetch({ method: "GET", mode: "no-cors", url: `${scope}nothing.js` })).status, 404);
 
   // Cross-origin and sw.js requests are left alone.
   assert.equal(await sw.dispatchFetch({ method: "GET", mode: "cors", url: "https://example.com/x" }), null);
@@ -277,7 +280,7 @@ test("an update never mixes with the version in use, and waits to be asked", asy
   const next = () => makeSwHarness({ scope, fetchImpl: web.fetchImpl, source: swVersion("two"), store: old.store });
   web.missing = "core.js";
   await assert.rejects(next().dispatchLifecycle("install"), /core\.js: 404/);
-  assert.ok(!old.store.has("web-thermal-print-two"));
+  assert.ok(!old.store.has("thermal-studio-two"));
 
   web.missing = null;
   const fresh = next();
@@ -289,7 +292,7 @@ test("an update never mixes with the version in use, and waits to be asked", asy
   await fresh.dispatchLifecycle("message", "update");
   assert.equal(fresh.skippedWaiting, true);
   await fresh.dispatchLifecycle("activate");
-  assert.ok(!old.store.has("web-thermal-print-one"));
+  assert.ok(!old.store.has("thermal-studio-one"));
   assert.equal(await (await fresh.dispatchFetch(page)).text(), fileOf("two", `${scope}index.html`));
 });
 
@@ -306,7 +309,7 @@ test("an old sw.js or script from a proxy is never stored with a newer page", as
   assert.equal(web.asked.length, 1, "it stops at the page");
 
   // Everything is new except one script.
-  web.stale = { "layout.js": "one" };
+  web.stale = { "design.js": "one" };
   const mixed = install("two");
   await assert.rejects(mixed.done, /Failed to fetch/);
   assert.equal(mixed.sw.store.size, 0);
@@ -314,7 +317,7 @@ test("an old sw.js or script from a proxy is never stored with a newer page", as
   web.stale = {};
   const good = install("two");
   await good.done;
-  assert.ok(good.sw.store.has("web-thermal-print-two"));
+  assert.ok(good.sw.store.has("thermal-studio-two"));
 
   // A page of another version gets its own scripts, not the stored ones.
   web.body = "three";
@@ -332,43 +335,16 @@ test("an unpublished copy always shows the latest files, and still works offline
   assert.equal(await (await sw.dispatchFetch(script)).text(), `two:${scope}app.js`);
 });
 
-test("sw.js handles Android Web Share Target POST for pictures and text locally", async () => {
-  const scope = "https://gnzlt.com/WebThermalPrint/";
-  let networkCalls = 0;
-  const sw = makeSwHarness({
-    scope,
-    fetchImpl: async () => { networkCalls++; throw new Error("unexpected network call"); },
-  });
 
-  // Share a picture.
-  const imgForm = new FormData();
-  imgForm.set("picture", new File([new Uint8Array([1, 2, 3, 4])], "photo.png", { type: "image/png" }));
-  const imgRes = await sw.dispatchFetch({
-    method: "POST",
-    url: `${scope}share-target`,
-    formData: async () => imgForm,
-  });
-  assert.equal(imgRes.status, 303);
-  assert.equal(imgRes.headers.get("location"), `${scope}?shared=image`);
-  const shareCache = await sw.caches.open("web-thermal-print-share");
-  const savedImg = await shareCache.match(`${scope}__shared__/image`);
-  assert.equal(savedImg.headers.get("content-type"), "image/png");
-  assert.deepEqual(new Uint8Array(await savedImg.arrayBuffer()), new Uint8Array([1, 2, 3, 4]));
-
-  // Share text + duplicate URL (common on Android).
-  const textForm = new FormData();
-  textForm.set("title", "Shopping list");
-  textForm.set("text", "Milk and bread https://example.com");
-  textForm.set("url", "https://example.com");
-  const textRes = await sw.dispatchFetch({
-    method: "POST",
-    url: `${scope}share-target`,
-    formData: async () => textForm,
-  });
-  assert.equal(textRes.status, 303);
-  assert.equal(textRes.headers.get("location"), `${scope}?shared=text`);
-  const savedText = await shareCache.match(`${scope}__shared__/text`);
-  assert.equal(await savedText.text(), "Shopping list\nMilk and bread https://example.com");
-
-  assert.equal(networkCalls, 0, "shared payloads never touch the network");
+test("the offline script asks for the page's own files only, and never for an address with something in it", async () => {
+  const asked = [];
+  const sw = makeSwHarness({ fetchImpl: async (request) => { asked.push(typeof request === "string" ? request : request.url); return new Response("ok"); } });
+  const get = (path, mode = "no-cors") => sw.dispatchFetch({ url: `https://gnzlt.com/WebThermalPrint/${path}`, method: "GET", mode });
+  for (const path of ["leak.png?d=secret", "app.js?d=secret", "app.js?v=1&d=secret", "share-target"]) assert.equal((await get(path)).status, 404, path);
+  assert.deepEqual(asked, []);
+  assert.equal((await sw.dispatchFetch({ url: "https://gnzlt.com/WebThermalPrint/share-target", method: "POST", mode: "navigate" })).status, 405);
+  assert.deepEqual(asked, []);
+  await get("app.js?v=abc");
+  assert.equal(asked.length, 1);
+  assert.ok(!/share_target/.test(readSite("manifest.webmanifest")), "the browser would send shared text to the server");
 });

@@ -1,123 +1,90 @@
-<p align="center">
-  <img src="site/logo.svg" alt="" width="88">
-</p>
+<p align="center"><img src="site/logo.svg" alt="" width="88"></p>
+<h1 align="center">Thermal Studio</h1>
+<p align="center">Design and print labels, notes, QR codes and barcodes on small thermal printers.<br>
+It works offline, and nothing you type leaves the page.</p>
 
-<h1 align="center">Web Thermal Print</h1>
+This is a fork of [Web Thermal Print](https://github.com/Gnzlt/WebThermalPrint) by Gnzlt. That project does the hard part, talking to 140+ printers from a browser. This one adds a free editor, many more kinds of codes, a darker recipe for the MX10, and stricter privacy.
 
-<p align="center">
-  Print text, pictures, QR codes and barcodes on 140+ thermal printers, straight from your browser.<br>
-  No app, account or server.
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot-light.png" alt="The editor: layouts on the left, a guest Wi-Fi card with a QR code on the paper in the middle, printer settings on the right">
+</picture>
 
-<p align="center">
-  <a href="https://github.com/Gnzlt/WebThermalPrint/actions/workflows/deploy.yml"><img src="https://img.shields.io/github/actions/workflow/status/Gnzlt/WebThermalPrint/deploy.yml?branch=main&amp;label=tests%20%26%20deploy" alt="Tests and deploy status"></a>
-  <a href="https://gnzlt.com/WebThermalPrint/"><img src="https://img.shields.io/website?url=https%3A%2F%2Fgnzlt.com%2FWebThermalPrint%2F&amp;label=website" alt="Website status"></a>
-  <a href="#supported-printers"><img src="https://img.shields.io/badge/printers-140%2B-3E5C76" alt="140+ printers"></a>
-  <a href="#browser-support"><img src="https://img.shields.io/badge/browsers-Chrome%20%7C%20Edge-3E5C76" alt="Works in Chrome and Edge"></a>
-  <a href="#development"><img src="https://img.shields.io/badge/dependencies-0-3E5C76" alt="0 dependencies"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-3E5C76" alt="MIT licence"></a>
-</p>
+## Start
 
-<p align="center">
-  <strong><a href="https://gnzlt.com/WebThermalPrint/">https://gnzlt.com/WebThermalPrint/</a></strong>
-</p>
+1. Download this project: **Code**, then **Download ZIP**. Unpack it.
+2. Open `site/index.html` in Chrome or Edge on a computer. There's nothing to install.
+3. Switch the printer on and close the maker's app. You don't need to pair it.
+4. Choose **Connect**, then your printer in the list.
+5. Pick a layout or add your own things, then choose **Print**.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-    <img src="docs/screenshot-light.png" alt="A receipt with text, prices and a QR code being designed, next to its preview on paper" width="760">
-  </picture>
-</p>
-
-## Features
-
-- **Connects** over Bluetooth, USB or Serial.
-- **Combines** text, pictures, QR codes, barcodes and columns in one print.
-- **Previews** the result to scale on rolls, labels or A4.
-- **Repeats** a design as copies, numbered labels or one print per line of a list.
-- **Private and offline:** nothing you print is uploaded, and it works without a connection once opened.
-
-## Getting started
-
-1. Open **<https://gnzlt.com/WebThermalPrint/>** in Chrome or Edge.
-2. Turn your printer on and press **Connect**.
-3. Add what you want to print, check the preview and press **Print**.
-
-## Supported printers
-
-| Type | Examples | Connections |
-|---|---|---|
-| **Pocket and "cat" printers** | Tiny Print, Fun Print, iBleem, `GB01`–`GB03`, `GT01`, `MX05`–`MX11`, `MXW01`, `X6H`, `LX-D` | Bluetooth |
-| **YHK mini printers** | `YHK-xxxx`, anko JLR-79430 | Bluetooth, USB |
-| **Phomemo and Print Master** | `M02`, `M02S`, `M02 Pro`, `T02`, `M110`, `M120` | Bluetooth |
-| **NIIMBOT** | `B1`, `B1 Pro`, `B2 Pro`, `M2-H`, `N1`, `D11`, `D11S`, `D11_H`, `D110`, `D110_M` | Bluetooth |
-| **Label printers** | ToPrint `P1`, Eleph-label, Orgstra `S001`, XEasyLabel `HP6-C` | Bluetooth |
-| **Portable A4** | Luck Jingle, LuJiang, QiRui (`A40`–`A42`, `A49`, `D80`, `U8`) | Bluetooth |
-| **Receipt printers** | Most 58 mm and 80 mm ESC/POS printers | Bluetooth, USB |
-
-> [!IMPORTANT]
-> Only the **anko JLR-79430**, a YHK mini printer, has been tested on real hardware. The others are checked with automated tests and simulated printers, so they may need adjusting.
-
-**Have one of the others?** Please [open an issue](https://github.com/Gnzlt/WebThermalPrint/issues/new) with its model, how you connected it and whether it printed. It helps even if everything worked.
-
-## Browser support
-
-| | Chrome, Edge and other Chromium browsers | Firefox, Safari |
-|---|---|---|
-| **Windows, macOS, Linux** | Yes | No |
-| **Android** | Yes | No |
-| **iPhone, iPad** | No | No |
-
-Firefox and Safari don't let web pages connect to printers, and neither does any of the usual browsers on iPhone and iPad.
-
-<details>
-<summary><strong>Troubleshooting</strong></summary>
-
-<br>
-
-| Problem | What to try |
+| Where | Works? |
 |---|---|
-| The printer isn't in the list | Open **Printer not in the list?** in the Connect window |
-| The wrong model is chosen | Press **Change** and pick the right one. It's remembered for that printer |
-| Bluetooth prints come out garbled | Press the printer's name at the top and tick **Small Bluetooth packets** |
-| USB doesn't work on Windows | Windows usually keeps USB printers to itself. Use Bluetooth instead |
-| Printing stops half-way | Keep the tab open and in view until it finishes |
-| The printer stops responding | Turn it off and on again, then reconnect |
+| Chrome and Edge on Windows | Yes. Tested with Edge |
+| Chrome and Edge on macOS and ChromeOS | Should work, not tested |
+| Chrome and Edge on Linux | Bluetooth is experimental there and may have to be switched on. Not tested |
+| Chrome on Android | Should work, but only as a web page (see below), not from a file. Not tested |
+| iPhone and iPad | No. Safari gives web pages no Bluetooth. Extensions that add it can also read what you type, so don't use them for passwords |
+| Firefox | No Bluetooth |
 
-</details>
+## What it does
+
+- **Paper editor:** put things anywhere on the paper, resize, turn, align, snap, undo. The preview is the print, dot for dot.
+- **QR codes:** text, link, Wi-Fi, contact, email, phone, SMS, WhatsApp, location, event, SEPA transfer, one-time codes (2FA) and crypto payments.
+- **Barcodes:** Code 128, 39 and 93, EAN, UPC, ISBN, ITF, Codabar, MSI, Pharmacode, Data Matrix, PDF417 and Aztec. It works out check digits and says when a code is too small to scan.
+- **Pictures:** ten ways to turn a photo, logo or document into dots, shown side by side, with crop, contrast and sharpness.
+- **Sheets and layouts:** calendars, habit trackers, rulers, sudoku, checklists, Wi-Fi cards, storage labels and more.
+- **Series:** `{n}` counts up, `{date+7}` is a date next week, and a pasted list makes one label for each line.
+- **Pen, icons, tables, shapes and lines.**
+
+## Two ways to use it
+
+| | How | Internet |
+|---|---|---|
+| **From disk** | Open `site/index.html`. Or make one file of everything, to copy to other computers: `node tools/single.mjs thermal-studio.html` ([Node.js](https://nodejs.org) needed) | Never |
+| **Web page** | Put `site/` on any static HTTPS host. On GitHub Pages: fork this project, choose **GitHub Actions** under Settings, Pages, then run **Test and deploy** in the Actions tab | Only to load the page and look for a newer version |
+
+For passwords, use it from disk. It can't change unless you change it.
+
+## Privacy
+
+- No code in the page sends anything. A Content Security Policy also makes the browser refuse requests, forms and files from elsewhere (`default-src 'none'; connect-src 'none'; form-action 'none'`). In the one-file version, only the script and style with the right hash may run.
+- No analytics, error reports, fonts, accounts or code from other servers, and no dependencies.
+- Spelling checks, writing suggestions and autofill are off in every field, because some browsers send that text to a server.
+- A design is gone when the page closes. Only pressing Save keeps it. Passwords for Wi-Fi and one-time codes, and text you mark as a password, are left out unless you tick the box. Opened from disk, the page never keeps those passwords in the browser, because other local pages could read them there. Other text is saved as it is, so mark a password as one.
+- Parts you crop off a picture aren't saved.
+- `tests/private.test.mjs` checks that nothing in the page can send anything, and `tests/studio.test.mjs` that passwords are left out of saved files.
+
+What it can't prevent: a policy has no rule for opening another address, so the promise there rests on the code, which never does. Browser extensions can read any page, the printer keeps what it prints in its memory for a moment, and the Bluetooth link of small printers is often not encrypted.
+
+## Tested printers
+
+| Printer | Result |
+|---|---|
+| **MX10** (Fun Print) | The recipe was measured on a real one. See [PROTOCOL.md](PROTOCOL.md) |
+| **anko JLR-79430** (YHK) | Tested by the original project |
+| Everything else | From the original project's catalogue, checked with simulated printers only |
 
 ## Development
 
-It's plain HTML, CSS and JavaScript, with nothing to install or build. You need Python 3 to serve it as below, and Node.js for the tests.
+Plain HTML, CSS and JavaScript, with nothing to install or build.
 
 ```bash
-git clone https://github.com/Gnzlt/WebThermalPrint.git
-cd WebThermalPrint
-python3 -m http.server 8437 --bind 127.0.0.1 --directory site   # http://localhost:8437/
 node --test tests/*.test.mjs                                    # no printer or paper needed
+python3 -m http.server 8437 --bind 127.0.0.1 --directory site   # http://localhost:8437/
 ```
 
-| Path | What's in it |
-|---|---|
-| [`site/`](site/) | The whole web app |
-| [`site/drivers/`](site/drivers/) | How to talk to each family of printers |
-| [`tests/`](tests/) | Tests, reference data and simulated printers |
-| [`PROTOCOL.md`](PROTOCOL.md) | Printer protocol notes |
-| [`AGENTS.md`](AGENTS.md) | What each file does, and the rules for changing it |
-
-**To host your own copy,** put `site/` on any static **HTTPS** host. Before publishing a change, run `node tools/stamp.mjs <copy of site> <version>` on that copy, so browsers don't mix old and new files.
-
-## Contributing
-
-Printer reports, bug reports and pull requests are welcome. Please run the tests first, and say which printer you tried it on, if any.
+[AGENTS.md](AGENTS.md) says what each file does. Before publishing `site/` by hand, run `node tools/stamp.mjs <copy of site> <version>` on a copy.
 
 ## Credits and licence
 
-Web Thermal Print is released under the [MIT License](LICENSE). It builds on:
+[MIT License](LICENSE), like the original. It builds on:
 
+- [Web Thermal Print](https://github.com/Gnzlt/WebThermalPrint) (MIT): connections, drivers, printer catalogue, QR code encoder
 - [TiMini-Print](https://github.com/Dejniel/TiMini-Print) (Apache 2.0): most of the printer catalogue and drivers
 - [ESCPOS-ThermalPrinter-Android](https://github.com/DantSu/ESCPOS-ThermalPrinter-Android) (MIT): receipt printer commands
-- [niimbot-web-bluetooth](https://github.com/iscarelli/niimbot-web-bluetooth) (MIT): newer NIIMBOT printers and their label sizes
+- [niimbot-web-bluetooth](https://github.com/iscarelli/niimbot-web-bluetooth) (MIT): newer NIIMBOT printers
 - [Cat-Printer](https://github.com/NaitLee/Cat-Printer) (CC0 files only): extra model names
+- [bwip-js](https://github.com/metafloor/bwip-js) (MIT): the table of PDF417 bar patterns
 
-Their full licences are in [`licences/`](licences/). This is an independent project, not connected with any printer maker. Product names belong to their owners.
+Their licences are in [`licences/`](licences/). Not connected with any printer maker. Product names belong to their owners.

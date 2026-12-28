@@ -140,24 +140,34 @@
 
   // ---- V5G: like Tiny with its own density command and a fixed envelope around the picture
 
+  // A job can carry a recipe measured on a real printer (see TUNED in catalog.js): blank rows before and
+  // after the picture (lead, tail), a slower motor (slow) and a quality step. Without one, the bytes are
+  // TiMini-Print's.
   function buildV5g(job) {
     const pack = packer("v5g");
+    const blank = pack(0xa2, new Uint8Array(Math.ceil(job.page.width / 8)));
+    const blanks = (count) => Array.from({ length: count }, () => send(blank, { row: true }));
     const status = pack(0xa3, [0]);
     const { data, stride } = packedLsb(job.page);
     return [
       ...(job.density ? [send(pack(0xf2, [1, Math.max(1, Math.min(200, job.density))]))] : []),
       send(status),
-      send(pack(0xa4, [0x30 + job.level])),
+      ...(job.ask ? [send(pack(0xd3, [0]))] : []), // how warm the head is by now
+      send(pack(0xa4, [0x30 + (job.quality ?? job.level)])),
       send(pack(0xa6, hex("AA551738445F5F5F44382C"))),
       ...(job.energy > 0 ? [send(pack(0xaf, le16(job.energy)))] : []),
       send(pack(0xbe, [0])),
-      send(pack(0xbd, [0x0a])),
+      send(pack(0xbd, [job.slow ?? 0x0a])),
+      ...blanks(job.lead ?? 0),
       ...Array.from({ length: job.page.height }, (_, y) => send(pack(0xa2, data.subarray(y * stride, (y + 1) * stride)), { row: true })),
-      send(pack(0xbd, [0x19])),
-      ...Array.from({ length: job.feeds }, () => send(pack(0xa1, [job.setup.dpi === 300 ? 0x48 : 0x30, 0]))),
+      // The MX10 doesn't always obey the feed command, so a recipe feeds with blank rows instead.
+      ...(job.tail ? blanks(job.tail) : [
+        send(pack(0xbd, [0x19])),
+        ...Array.from({ length: job.feeds }, () => send(pack(0xa1, [job.setup.dpi === 300 ? 0x48 : 0x30, 0]))),
+      ]),
       send(pack(0xa6, hex("AA55170000000000000017"))),
       send(status),
-      send(status),
+      ...(job.tail ? [] : [send(status)]),
     ];
   }
 
@@ -199,12 +209,19 @@
     #beenHot = false;
     #finishedAt = 0;
     #lastDensity = 0;
+    #renewing = false; // a new connection for the next run is being made
+    #owed = 0; // status questions sent and not answered yet. It answers each one, in order, once it gets there
+    #rows = 0;
 
     receive(bytes) {
       for (const { command, data } of this.#reader.push(bytes)) {
         if (command === 0xa3 && data.length) {
-          if (faultOf(data[0])) this.link.report(faultOf(data[0]));
-          else if (data[0] === 0 && !this.link.guarded) this.link.report(null);
+          this.#owed = Math.max(0, this.#owed - 1);
+          // An MX10 sends a set of flags: 0x80 only means busy, and 2 is the cover.
+          const flags = this.setup.tune && data[0] & 15;
+          const fault = this.setup.tune ? (flags & 1 ? "paper" : flags & 2 ? "cover" : flags & 4 ? "hot" : flags & 8 ? "battery" : null) : faultOf(data[0]);
+          if (fault) this.link.report(fault);
+          else if ((data[0] === 0 || this.setup.tune) && !this.link.guarded) this.link.report(null);
           if (data[0] === 4) this.#beenHot = true;
         } else if (command === 0xd2) {
           this.#beenHot = true;
@@ -225,13 +242,41 @@
       await this.link.send(hex("5178A30001000000FF"));
       await this.link.ask(hex("5178D30001000000FF"), (b) => startsWith(b, [0x51, 0x78, 0xd3]), 400);
     }
-    async check() {
+    // joined: this page follows the last one in the same run, so the printer is still busy with that.
+    async check({ joined = false, job = false, signal } = {}) {
+      if (this.setup.tune && job) {
+        if (!joined) {
+          this.link.patience = 30_000;
+          // A second job over the same connection can crash the MX10, so each run gets a new connection.
+          // finish() has usually started on that already.
+          if (this.transport.reopen && (this.transport.used || this.#renewing)) {
+            await this.transport.reopen(signal);
+            this.link.pause(false);
+          }
+          this.transport.used = true;
+          await this.start();
+          this.#owed = this.#rows = 0;
+        }
+        // Pages of one run ask for the temperature as they go, so a long run stops in time too.
+        if (this.#temperature >= 65) this.link.report("hot");
+        this.link.raise();
+        return;
+      }
+      if (job) this.transport.used = true;
+      if (joined) { this.link.raise(); return; }
       // A fault is only cleared by a fresh "all fine", so ask again.
       if (this.link.fault) await this.link.ask(hex("5178A30001000000FF"), (b) => startsWith(b, [0x51, 0x78, 0xa3]), 1000);
       this.link.raise();
     }
-    adjust(job) {
-      const { control, density } = this.setup;
+    adjust(job, { joined = false, more = false } = {}) {
+      const { control, density, tune } = this.setup;
+      if (tune && !job.recipe) {
+        const { lead, tail, gap, slow, levels } = tune;
+        const [most, energy, quality] = levels[job.level - 1];
+        const cap = this.#temperature >= 55 ? 120 : this.#temperature >= 50 ? 160 : 200;
+        return { ...job, density: Math.min(most, cap), energy, quality, slow, tail: more ? gap : tail, lead: joined ? 0 : lead, ask: joined };
+      }
+      if (job.recipe) job = { ...job, ...job.recipe };
       if (!control || !job.density) return job;
       const value = v5gDensity(control, job.density, nearestLevels(density, job.density), this.#temperature, {
         afterHeat: this.#beenHot && Date.now() - this.#finishedAt < 50_000,
@@ -240,8 +285,35 @@
       this.#lastDensity = value;
       return { ...job, density: value };
     }
-    async finish() { this.#finishedAt = Date.now(); }
+    // Whole packets in every write, the way the recipe was tested.
+    async run(steps, signal) {
+      if (!this.setup.tune) return super.run(steps, signal);
+      let write = [], size = 0;
+      const flush = async () => { if (size) await this.link.send(join(...write)); write = []; size = 0; };
+      for (const { data, row } of steps) {
+        if (row && signal?.aborted) continue;
+        if (row) this.#rows++;
+        else if (data[2] === 0xa3) this.#owed++;
+        if (size + data.length > TUNED_WRITE) await flush();
+        write.push(data);
+        size += data.length;
+      }
+      await flush();
+    }
+    // The last status question is only answered once the paper has stopped.
+    async finish(steps, { more = false } = {}) {
+      this.#finishedAt = Date.now();
+      if (!this.setup.tune || more) return undefined;
+      const done = this.#owed === 0 || Boolean(await this.link.wait(() => this.#owed === 0, 4000 + this.#rows * 25));
+      // Connecting again takes about five seconds, so do it now instead of before the next print.
+      if (done && this.transport.reopen) {
+        this.#renewing = true;
+        this.transport.reopen().then(() => { this.transport.used = false; }, () => {}).finally(() => { this.#renewing = false; });
+      }
+      return done;
+    }
   }
+  const TUNED_WRITE = 168;
 
   // ---- V5X (MXW01 and similar): commands on one channel, bare rows on another
 

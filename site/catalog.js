@@ -2,6 +2,7 @@
 // Matching rules follow TiMini-Print, Copyright 2026 Daniel Banecki, Apache License 2.0 (see licences/).
 // NIIMBOT models, print head widths and label offsets follow niimbot-web-bluetooth, Copyright 2026 iscarelli,
 // MIT License (see licences/).
+// Changed: rewritten in JavaScript, matching by name only, with extra models and measured settings for the MX10.
 // Extra Cat-Printer names (_ZZ00, MXTP) come from Cat-Printer's CC0 printer_lib/models.py.
 (() => {
   "use strict";
@@ -359,6 +360,27 @@
     return "";
   }
 
+  // Recipes measured on real printers, which replace the catalogue's own darkness. The catalogue's values
+  // come from the makers' apps. On an MX10 they print pale. Test strips showed that the density does it: 200
+  // instead of 130 makes black areas black. More energy and quality remove most of the last white spots. The
+  // blank rows first are for a thin white line that can come about 36 rows after the start.
+  // levels: [density, energy, quality] for each darkness. lead: blank rows first. tail: blank rows
+  // that bring the end of the print to the cutter. gap: blank rows between the pages of one run. slow: motor delay.
+  // usual: which of the five to use until the user picks another.
+  const TUNED = {
+    mx10: {
+      tested: true,
+      setup: {
+        dpi: 203,
+        ble: { packet: 168, delay: 20 },
+        tune: {
+          lead: 40, gap: 16, tail: 100, slow: 32, usual: 4, // the darkness to start with, picked by eye on paper
+          levels: [[130, 10000, 3], [160, 14000, 3], [180, 24576, 4], [200, 32768, 5], [200, 40960, 5]],
+        },
+      },
+    },
+  };
+
   function buildModels() {
     if (modelsList) return;
     const cat = TP.catalogue;
@@ -400,7 +422,11 @@
     };
 
     for (const extra of EXTRA_MODELS) add(extra, extra.setup, `extra:${extra.key}`);
-    for (const raw of cat.models) add(raw, cat.setups[raw.setup], `cat:${raw.setup}`);
+    for (const raw of cat.models) {
+      const tuned = TUNED[raw.key];
+      if (tuned) add({ ...raw, tested: tuned.tested }, { ...cat.setups[raw.setup], ...tuned.setup }, `cat:${raw.setup}`);
+      else add(raw, cat.setups[raw.setup], `cat:${raw.setup}`);
+    }
 
     modelsList = list;
     modelsByKey = byKey;

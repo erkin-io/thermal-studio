@@ -1,0 +1,2 @@
+# The tools and tests expect these line ends, also on Windows.
+* text=auto eol=lf

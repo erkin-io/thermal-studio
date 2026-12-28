@@ -1,5 +1,6 @@
 // Bluetooth LE, Classic Bluetooth (Web Serial) and USB connections for all printer families.
 // BLE channel discovery follows TiMini-Print, Copyright 2026 Daniel Banecki, Apache License 2.0 (see licences/).
+// Changed: rewritten in JavaScript for Web Bluetooth, preferring the channels a model names.
 (() => {
   "use strict";
   const TP = (globalThis.WebThermalPrint ??= {});
@@ -55,7 +56,7 @@
   // ---- BLE settings, endpoint selection and packet pacing
 
   function bleConfigFor(setup) {
-    const raw = TP.drivers[setup.family]?.ble;
+    const raw = setup.ble ?? TP.drivers[setup.family]?.ble;
     const cfg = typeof raw === "function" ? raw(setup) : raw;
     return cfg ?? { packet: 180, delay: 20 };
   }
@@ -184,15 +185,19 @@
     return services;
   }
 
+  const AGAIN = { first: 3000, next: 1000 }; // ms to wait before connecting again
+  const newest = new WeakMap(); // device -> its latest transport, so an old one never drops a newer connection
+
   function createBleTransport(device, services, setup, { smallPackets = false } = {}) {
     let bleConfig = bleConfigFor(setup);
     let endpoints = resolveBleEndpoints(services, bleConfig);
     if (!endpoints) throw new Error("Couldn’t find a compatible Bluetooth channel for this printer model.");
 
     let closed = false;
+    let reopening = false;
     let listeners = [];
     const onDisconnect = () => {
-      if (closed) return;
+      if (closed || reopening) return;
       closed = true;
       detachListeners();
       transport.onClose?.();
@@ -223,10 +228,47 @@
       }
     }
 
+    const within = (promise, ms) => Promise.race([promise, sleep(ms).then(() => { throw new TP.core.PrinterError("lost"); })]);
+
+    // Drops the connection and makes a new one. Measured on an MX10 with Windows: a connection made too soon is
+    // the old one, which looks fine and then drops after about two seconds. The one after that is good. So it
+    // waits first, and only a connection that lets itself be used counts.
+    async function connectAgain() {
+      detachListeners();
+      device.gatt.disconnect();
+      const until = Date.now() + 30_000;
+      for (let pause = AGAIN.first; ; pause = AGAIN.next) {
+        await sleep(pause);
+        if (closed) throw new TP.core.PrinterError("lost");
+        try {
+          const found = await within(within(device.gatt.connect(), 10_000).then(discoverServices), 15_000);
+          const next = resolveBleEndpoints(found, bleConfig);
+          if (!next || !device.gatt.connected) throw new TP.core.PrinterError("lost");
+          services = found;
+          endpoints = next;
+          await within(attachNotifiers(next.notifiers), 5000);
+          if (!device.gatt.connected || listeners.length < next.notifiers.length) throw new TP.core.PrinterError("lost");
+          break;
+        } catch {
+          detachListeners();
+          if (!closed || newest.get(device) === transport) device.gatt.disconnect();
+          if (closed || Date.now() > until) throw new TP.core.PrinterError("lost", "Couldn’t connect to the printer again. Turn it off and on, then press Connect.");
+        }
+      }
+      if (closed) {
+        if (newest.get(device) === transport) device.gatt.disconnect();
+        throw new TP.core.PrinterError("lost");
+      }
+      device.removeEventListener("gattserverdisconnected", onDisconnect);
+      device.addEventListener("gattserverdisconnected", onDisconnect, { once: true });
+    }
+    let again = null; // the reconnecting that's under way
+
     const transport = {
       kind: "Bluetooth",
       name: device.name || "Bluetooth printer",
       smallPackets: Boolean(smallPackets || setup.smallPackets),
+      get reopening() { return reopening; },
       gate: null,
       onData: null,
       onClose: null,
@@ -250,6 +292,8 @@
         }
       },
       async reconfigure(nextSetup, opts = {}) {
+        await again?.catch(() => {});
+        if (closed) return false;
         const nextConfig = bleConfigFor(nextSetup);
         const nextEndpoints = resolveBleEndpoints(services, nextConfig);
         if (!nextEndpoints) return false;
@@ -258,6 +302,24 @@
         if (opts.smallPackets !== undefined) transport.smallPackets = Boolean(opts.smallPackets);
         await attachNotifiers(endpoints.notifiers);
         return true;
+      },
+      // Makes a new connection, for printers that take one job for each. It's safe to call while it's already
+      // under way. Stop only ends the waiting: the printer still gets connected.
+      reopen(signal) {
+        if (!again) {
+          reopening = true;
+          again = connectAgain()
+            .catch(async (error) => { reopening = false; await transport.close(); throw error; })
+            .finally(() => { reopening = false; again = null; });
+          again.catch(() => {});
+        }
+        if (!signal) return again;
+        return new Promise((resolve, reject) => {
+          const stop = () => reject(new TP.core.PrinterError("cancelled"));
+          if (signal.aborted) stop();
+          signal.addEventListener("abort", stop, { once: true });
+          again.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+        });
       },
       async close() {
         if (closed) return;
@@ -269,6 +331,7 @@
       },
     };
 
+    newest.set(device, transport);
     return attachNotifiers(endpoints.notifiers).then(() => transport);
   }
 
@@ -688,6 +751,7 @@
     packetPlan,
     resolveBleEndpoints,
     createBleTransport,
+    AGAIN,
     probeV5Family,
     probeYhk,
     identifyUnknownBle,

@@ -73,6 +73,8 @@
     onData = null;
     onClose = null;
     onSent = null;
+    patience = Infinity; // how long, in ms, the printer may ask to wait before something must be wrong
+    #ended = 0; // when waiting has to end, because the user pressed Stop
     permit = null; // (size) => how many bytes may go now; for printers that hand out credits
 
     constructor(transport) {
@@ -92,7 +94,9 @@
           if (this.closed) throw new PrinterError("lost");
           if (this.guarded && this.fault) throw this.fault;
           if (!this.#paused) break;
-          await this.#changed();
+          const left = Math.min(this.#ended || Infinity, this.#since + this.patience) - Date.now();
+          if (left <= 0) throw new PrinterError(this.#ended ? "cancelled" : "stuck");
+          await Promise.race([this.#changed(), ...(left < Infinity ? [sleep(left)] : [])]);
         }
         const allowed = this.permit ? await this.permit(size) : size;
         this.sent += allowed;
@@ -111,10 +115,22 @@
       this.#change = null;
     }
 
+    #since = 0; // when it was paused
     pause(on) {
+      if (on && !this.#paused) this.#since = Date.now();
       this.#paused = on;
       if (!on) this.#wake();
     }
+
+    // The user pressed Stop. A printer that asked to wait gets a moment to carry on, and then it ends anyway.
+    // Only for printers that get a new connection next time. The others would take the rest of a half-sent
+    // packet for part of the next job.
+    stop() {
+      if (this.patience === Infinity) return;
+      this.#ended = Date.now() + 2000;
+      this.#wake();
+    }
+    begin() { this.#ended = 0; }
 
     // Records what the printer says is wrong with it, or null once it's fine again.
     report(code) {
@@ -192,10 +208,10 @@
   }
 
   // Everything a driver needs to build a job. level is 1 (light) to 5 (dark).
-  function makeJob(setup, paper, page, { text = false, level = 3 } = {}) {
+  function makeJob(setup, paper, page, { text = false, level = 3, recipe } = {}) {
     const mode = text ? 1 : 0;
     const job = {
-      setup, paper, text, level,
+      setup, paper, text, level, recipe,
       variant: setup.variant,
       encoding: typeof setup.encoding === "string" ? setup.encoding : setup.encoding?.[paper.key],
       speed: setup.speed?.[mode],
@@ -224,9 +240,10 @@
 
   // One connected printer. Families with more to say extend this.
   class Session {
-    constructor(link, setup) {
+    constructor(link, setup, transport) {
       this.link = link;
       this.setup = setup;
+      this.transport = transport;
       link.onData = (bytes, channel) => this.receive(bytes, channel);
     }
     status = null; // { battery: "80%" } and the like, for the page
@@ -309,23 +326,30 @@
 
     // page: { dots, width, height }. Resolves true if confirmed, false if confirmation timed out,
     // or undefined if this printer never confirms.
-    async print(page, { paper, text, level, onProgress = () => {}, signal } = {}) {
+    // joined and more: another page came before this one in the same run, or follows it. apart: feed every page
+    // far enough to tear it off, instead of only the last one.
+    async print(page, { paper, text, level, recipe, joined = false, more = false, apart = false, onProgress = () => {}, signal } = {}) {
       const link = this.#link, session = this.#session;
-      await session.check();
-      link.guarded = true;
-      link.pause(false);
+      const stop = () => link.stop();
+      link.begin();
+      if (!joined) link.pause(false); // left over from a job that ended early
+      if (signal?.aborted) throw new PrinterError("cancelled");
+      signal?.addEventListener("abort", stop, { once: true });
       try {
-        const steps = session.build(session.adjust(makeJob(this.setup, paper, page, { text, level })));
+        await session.check({ joined, job: true, signal });
+        link.guarded = true;
+        const steps = session.build(session.adjust(makeJob(this.setup, paper, page, { text, level, recipe }), { joined, more: more && !apart }));
         const total = steps.reduce((n, step) => n + step.data.length, 0);
         const from = link.sent;
         link.onSent = (sent) => onProgress(total ? Math.min(1, (sent - from) / total) : 1);
         await session.run(steps, signal);
-        const confirmed = await session.finish(steps);
+        const confirmed = await session.finish(steps, { more: more && !signal?.aborted });
         if (link.fault) throw link.fault;
         if (signal?.aborted) throw new PrinterError("cancelled");
         onProgress(1);
         return confirmed;
       } finally {
+        signal?.removeEventListener("abort", stop);
         link.guarded = false;
         link.onSent = null;
       }
@@ -336,6 +360,7 @@
     // If it ends early, error.printed is how many came out whole.
     async printAll(count, pageAt, { seconds = () => 0, signal, onStart = () => {}, onProgress = () => {}, ...options } = {}) {
       let confirmed = true, ready = 0;
+      const oneRun = Boolean(this.setup.tune) && !options.recipe; // the printer paces itself, page after page
       for (let i = 0; i < count; i++) {
         try {
           while (Date.now() < ready && !signal?.aborted && !this.#link.closed) await sleep(Math.min(100, ready - Date.now()));
@@ -344,9 +369,11 @@
           const page = pageAt(i), began = Date.now();
           const answer = await this.print(page, {
             ...options,
+            joined: oneRun && i > 0, more: oneRun && i < count - 1,
             signal: this.canStop ? signal : undefined, // the others can only stop between pages
             onProgress: (done) => onProgress((i + done) / count),
           });
+          if (oneRun && i < count - 1) continue;
           ready = answer ? 0 : began + seconds(page) * 1000;
           if (!answer && confirmed !== undefined) confirmed = answer;
         } catch (error) {
